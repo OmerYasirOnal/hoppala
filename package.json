@@ -27,6 +27,7 @@
     "@capacitor/android": "^8.4.1",
     "@capacitor/core": "^8.4.1",
     "@capacitor/haptics": "^8.0.2",
+    "@capawesome/capacitor-app-review": "^8.1.0",
     "firebase": "^12.15.0"
   },
   "pnpm": {

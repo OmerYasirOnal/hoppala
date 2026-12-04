@@ -5,6 +5,7 @@ import { dayNumber } from '../core/daily';
 import { hapticFor, shouldSubmitDaily, LEADERBOARDS, type HapticKind } from './native-install';
 import { setBridge, type PlatformBridge } from './bridge';
 import { initAdMob, needsPrivacyOptions, showRewardedAd, isRewardedAdReady, preloadRewardedAd } from './admob';
+import { requestStoreReview } from './review';
 
 interface GameCenterPlugin {
   authenticate(): Promise<void>;
@@ -70,6 +71,7 @@ export function install(): void {
     showRewardedAd,
     isRewardedAdReady,
     preloadRewardedAd,
+    requestReview: requestStoreReview,
   };
 
   setBridge(nativeBridge);

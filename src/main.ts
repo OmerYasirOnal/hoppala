@@ -24,6 +24,8 @@ import { ZONES, zoneIndexAt, zoneProgress } from './game/zones';
 import { renderZones } from './ui/zones';
 import { eligibleForAd } from './ui/ad';
 import { shouldOfferRevive } from './ui/revive-policy';
+import { shouldRequestReview, isHappyMoment, recordLaunch, recordGame, markRequested } from './ui/review-policy';
+import { loadReview, saveReview } from './storage';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const app = document.getElementById('app') as HTMLElement;
@@ -63,6 +65,9 @@ let landed = false; // first landing of the current run; softens free-run steeri
 const drag = attachDrag(app, TUNING.viewWidth, canvas, () =>
   paused ? 0 : sensitivity * steerScale(mode === 'free', landed)); // a finger moving during pause must not fling the ball on resume
 let runZone = 0; // highest zone index shown as a banner this run
+let runNewZone = false; // this run reached a zone never reached before (store-review happy moment)
+let lastAdAt: number | undefined; // when the last rewarded ad closed (no review request right after an ad)
+saveReview(recordLaunch(loadReview(), dateKey(new Date())));
 sfx.setMuted(muted);
 setHapticsEnabled(save.haptics ?? true);
 
@@ -180,6 +185,8 @@ const ui = createUI(uiRoot, {
     landed = false;
     recordCelebrated = false;
     revivesUsed = 0;
+    runNewZone = false;
+    saveReview(recordGame(loadReview()));
     playing = true;
     loop.start(); // idempotent (loop guards double-start) — guarantee the rAF loop runs whenever a run begins
     runZone = 0;
@@ -326,7 +333,32 @@ async function doRevive(gen: number): Promise<void> {
   } finally {
     reviving = false;
     syncMusic();
+    lastAdAt = Date.now();
   }
+}
+
+/** Delay so the game-over record/zone celebration has landed before the OS sheet appears. */
+const REVIEW_DELAY_MS = 1200;
+
+/**
+ * At a happy game-over (new personal best or a never-reached zone), ask the OS for its native review
+ * sheet once the poster has settled, if review-policy allows it. Bails if the player moved on, an ad is
+ * in flight, or the poster is gone. Native only (bridge.requestReview is absent on web/PWA).
+ */
+function maybeRequestReview(gen: number, happy: boolean): void {
+  if (!happy) return;
+  setTimeout(() => {
+    if (gen !== overGen || playing || reviving || ui.screen() !== 'over') return;
+    const request = bridge.requestReview;
+    const now = Date.now();
+    const state = loadReview();
+    const ok = shouldRequestReview(state, {
+      now, version, native: !!request, happy, adOpen: reviving, lastAdAt,
+    });
+    if (!ok || !request) return;
+    saveReview(markRequested(state, now, version));
+    request();
+  }, REVIEW_DELAY_MS);
 }
 
 const loop = createLoop({
@@ -368,6 +400,7 @@ const loop = createLoop({
       music.chime();
       if (zi > maxZone) {
         maxZone = zi;
+        runNewZone = true;
         saveMaxZone(maxZone);
         online.pushMaxZone(maxZone);
       }
@@ -394,6 +427,7 @@ const loop = createLoop({
       const offer = shouldOfferRevive(mode, revivesUsed, isNative, ready);
       ui.showGameOver(m, best, isRecord, daily, world.maxCombo,
         offer ? () => void doRevive(gen) : null, isNative);
+      maybeRequestReview(gen, isHappyMoment(isRecord, runBestBaseline, runNewZone));
       online.submit(board, m);
       if (mode === 'free' && isRecord) online.pushBest(m);
       if (online.enabled() && online.name()) {

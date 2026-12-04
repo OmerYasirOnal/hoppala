@@ -14,6 +14,8 @@ export interface PlatformBridge {
   /** Ask the native layer to (re)preload a rewarded ad in the background. Absent on web. */
   preloadRewardedAd?(): void;
   privacyOptions?(): Promise<boolean>;
+  /** Ask the OS for its native store-review sheet (it may show nothing). Absent on web. */
+  requestReview?(): void;
 }
 
 let current: PlatformBridge = {
@@ -46,5 +48,8 @@ export const bridge: PlatformBridge = {
   },
   get preloadRewardedAd() {
     return current.preloadRewardedAd ? () => current.preloadRewardedAd!() : undefined;
+  },
+  get requestReview() {
+    return current.requestReview ? () => current.requestReview!() : undefined;
   },
 };

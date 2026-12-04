@@ -1,7 +1,10 @@
 import type { CloudSave } from './online/types';
 import { ZONES } from './game/zones';
+import { parseReviewState, type ReviewState } from './ui/review-policy';
 
 const KEY = 'hoppala:v1';
+/** Store-review counters live under their own key: local-only, never cloud-synced, kept across resetSave. */
+const REVIEW_KEY = 'hoppala:review:v1';
 
 /** The session's save while localStorage rejects writes (private mode, full quota). */
 let unsaved: string | null = null;
@@ -118,6 +121,22 @@ export function resetSave(): void {
     localStorage.removeItem(KEY);
   } catch {
     /* ignore */
+  }
+}
+
+export function loadReview(): ReviewState {
+  try {
+    return parseReviewState(localStorage.getItem(REVIEW_KEY));
+  } catch {
+    return parseReviewState(null);
+  }
+}
+
+export function saveReview(state: ReviewState): void {
+  try {
+    localStorage.setItem(REVIEW_KEY, JSON.stringify(state));
+  } catch {
+    /* private mode / quota — ignore */
   }
 }
 
