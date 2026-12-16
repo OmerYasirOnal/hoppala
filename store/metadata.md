@@ -39,7 +39,8 @@ ve yıldızlara doğru tırman.
 - **Minik boyut:** Sıfır çalışma zamanı bağımlılığı, sıkıştırılmış web paketi
   60KB'ın altında.
 
-Kayıt yok, reklam yok, izinsiz veri toplama yok — sadece zıpla ve tırman.
+Kayıt gerekmez. Reklam yalnız sen istersen çıkar: Serbest modda tur bitince kısa
+bir reklam izleyip aynı tura devam edebilirsin.
 
 **Keywords (≤100 char):**
 `zıplama,jumper,tırmanma,sürükle,arcade,günlük,skor tablosu,jetpack,çevrimdışı,rekor,kule,platform`
@@ -77,8 +78,8 @@ and climb from the ground into the stars.
 - **Tiny footprint:** zero runtime dependencies, gzipped web bundle under
   60KB.
 
-No sign-up, no ads, no data collection beyond what's needed to play — just
-jump and climb.
+No sign-up needed. Ads only when you choose: when a Free mode run ends, you can
+watch a short ad to continue the same run.
 
 **Keywords (≤100 char):**
 `jumper,platformer,climber,drag steer,arcade,daily,leaderboard,jetpack,offline,record,tower,endless`
@@ -98,7 +99,7 @@ jump and climb.
 | Category | Games › Arcade |
 | Age rating | 4+ |
 | Price | Free |
-| App Privacy (ASC "App Privacy" section) | Data Not Collected |
+| App Privacy (ASC "App Privacy" section) | Already declared in ASC: identifiers, usage data, diagnostics (AdMob) |
 
 Note: the privacy policy URL depends on `public/privacy.html` from Task 1
 being live on the deployed site — it was not re-verified live as part of this
