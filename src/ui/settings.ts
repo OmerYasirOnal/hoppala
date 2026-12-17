@@ -46,8 +46,8 @@ export function renderSettings(root: HTMLElement, state: SettingsState, cbs: Set
       <div class="row"><span>${t.nickname}</span><button class="ghost" id="set-name"></button></div>
       <div class="row"><span>${t.version}</span><span class="dim">${state.version}</span></div>
       <div class="row"><a href="/privacy.html${tr ? '' : '#en'}">${t.privacy}</a></div>
-      ${cbs.privacyOptions ? `<div class="row"><button class="ghost" id="ad-options">${t.options}</button>
-        <a href="/privacy.html#${tr ? 'silme' : 'deletion'}">${t.report}</a></div>` : ''}
+      ${cbs.privacyOptions ? `<div class="row"><button class="ghost" id="ad-options">${t.options}</button></div>` : ''}
+      ${state.native ? `<div class="row"><a href="/privacy.html#${tr ? 'silme' : 'deletion'}">${t.report}</a></div>` : ''}
       <div class="modal-actions">
         <button class="ghost danger" id="set-reset">${t.reset}</button>
         <button id="set-close">${t.close}</button>

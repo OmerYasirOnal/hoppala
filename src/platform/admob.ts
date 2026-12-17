@@ -8,7 +8,10 @@ let allowed = false;
 let generation = 0;
 let initialized = false;
 let busy = false;
+let optionsRequired = false;
 let loadedAt = 0;
+
+export function needsPrivacyOptions(): boolean { return optionsRequired; }
 
 function preload(): void {
   if (!allowed || busy || isRewardedAdReady()) return;
@@ -39,7 +42,12 @@ export async function initAdMob(changePreferences = false): Promise<boolean> {
     if (changePreferences) await AdMob.showPrivacyOptionsForm();
     let info = await AdMob.requestConsentInfo();
     if (request !== generation) return false;
-    if (info.status === AdmobConsentStatus.REQUIRED) info = await AdMob.showConsentForm();
+    optionsRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
+    if (info.status === AdmobConsentStatus.REQUIRED) {
+      info = await AdMob.showConsentForm();
+      if (request !== generation) return false;
+      optionsRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
+    }
     if (request !== generation || info.canRequestAds !== true ||
         (info.status !== AdmobConsentStatus.OBTAINED && info.status !== AdmobConsentStatus.NOT_REQUIRED)) return false;
     if (!initialized) {

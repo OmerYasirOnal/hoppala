@@ -43,9 +43,10 @@ describe('native ad safety', () => {
 
   it('only loads general non-personalized ads and discards stale inventory', async () => {
     const ads = await import('../src/platform/admob');
-    sdk.requestConsentInfo.mockResolvedValueOnce({ status: 'NOT_REQUIRED', canRequestAds: true })
+    sdk.requestConsentInfo.mockResolvedValueOnce({ status: 'OBTAINED', canRequestAds: true, privacyOptionsRequirementStatus: 'REQUIRED' })
       .mockRejectedValueOnce(new Error('offline'));
     expect(await ads.initAdMob()).toBe(true);
+    expect(ads.needsPrivacyOptions()).toBe(true);
     expect(sdk.initialize).toHaveBeenCalledWith({ initializeForTesting: true, maxAdContentRating: 'General' });
     ads.preloadRewardedAd();
     await vi.waitFor(() => expect(ads.isRewardedAdReady()).toBe(true));

@@ -4,7 +4,7 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { dayNumber } from '../core/daily';
 import { hapticFor, shouldSubmitDaily, LEADERBOARDS, type HapticKind } from './native-install';
 import { setBridge, type PlatformBridge } from './bridge';
-import { initAdMob, showRewardedAd, isRewardedAdReady, preloadRewardedAd } from './admob';
+import { initAdMob, needsPrivacyOptions, showRewardedAd, isRewardedAdReady, preloadRewardedAd } from './admob';
 
 interface GameCenterPlugin {
   authenticate(): Promise<void>;
@@ -66,7 +66,7 @@ export function install(): void {
       if (!isIOS) return;
       safe(() => GameCenter.showLeaderboard());
     },
-    privacyOptions: ADS_ENABLED ? () => initAdMob(true) : undefined,
+    get privacyOptions() { return needsPrivacyOptions() ? () => initAdMob(true) : undefined; },
     showRewardedAd,
     isRewardedAdReady,
     preloadRewardedAd,
