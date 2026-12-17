@@ -1,112 +1,60 @@
-# Hoppala — App Store Connect metadata pack
-
-Source of truth for all claims: `README.md` (endless vertical jumper, drag-to-steer,
-phantom platforms, jetpack boost pickups, daily board, offline PWA/native play,
-Game Center leaderboards, zero-runtime-dependency <60KB gzip web bundle). Nothing
-below claims a feature that isn't in the README or the game source
-(`src/game/`, `src/platform/`).
-
----
+# Hoppala 1.11.0 — App Store Connect draft
 
 ## Turkish (tr)
 
-**App name:** Hoppala: Zıpla ve Tırman
+**Name** Hoppala: Zıplama Oyunu
+**Subtitle** Her gün yeni bir parkur
+**Keywords** `platform,internetsiz,tek parmak,rekor,jetpack,sonsuz,arcade,tırmanış,çevrimdışı`
 
-**Subtitle (30 char max):** Hayalet platformlara dikkat!
+**Promotional text**
 
-**Promotional text (170 char max):**
-Sonsuz zıplayan bir platform oyunu: sürükleyerek yönlendir, hayalet
-platformlardan sakın, jetpack'i yakala, günlük tahtada arkadaşlarınla yarış.
+Çayırdan uzaya ne kadar yükselebilirsin? Tek parmağınla yön ver, jetpack yakala ve günlük parkurda rekorunu kır.
 
-**Full description:**
+**Description**
 
-Hoppala, telefonunun tarayıcısında (veya App Store'dan) oynanan sonsuz dikey
-zıplama oyunu. Parmağınla sürükleyerek yönlendir, platformdan platforma zıpla
-ve yıldızlara doğru tırman.
+Hoppala’da karakterin kendiliğinden zıplar. Parmağını sağa sola sürükle, bir sonraki platforma in ve sekiz bölgede gökyüzünün ötesine tırman.
 
-- **Sürükle-yönlendir:** Karakterin parmağının altında olmak zorunda değil —
-  sürükleme mesafesi kadar hareket eder.
-- **Hayalet platformlar:** Yükseldikçe belirip kaybolan platformlar zamanlamanı
-  test eder.
-- **Jetpack takviyesi:** Topladığın güçlendiriciler seni kısa süreliğine
-  fırlatır.
-- **İki mod:** Serbest oyun ve herkesin aynı günlük tahtada yarıştığı Günlük
-  mod (Wordle tarzı, sabit günlük tohum).
-- **Game Center liderlik tabloları:** Serbest modda en iyi skorun ve günlük
-  modda günün skoru için ayrı liderlik tabloları.
-- **Çevrimdışı oynanabilir:** Ana ekrana ekle, internetsiz oyna (PWA/offline
-  destek).
-- **Minik boyut:** Sıfır çalışma zamanı bağımlılığı, sıkıştırılmış web paketi
-  60KB'ın altında.
+• Serbest modda kendi rekorunu geç. Günlük modda herkes aynı tarih için aynı parkurda yarışır.
+• Yaylarla yüksel, kırılan platformlara dikkat et ve düşmanların üstüne art arda zıplayarak bonus kazan.
+• Yükseldikçe değişen müziği dinle veya ayarlardan kapat.
+• İnternetsiz oyna. Çevrimiçi sıralamalar bağlantı gerektirir.
 
-Kayıt gerekmez. Reklam yalnız sen istersen çıkar: Serbest modda tur bitince kısa
-bir reklam izleyip aynı tura devam edebilirsin.
+**What’s new**
 
-**Keywords (≤100 char):**
-`zıplama,jumper,tırmanma,sürükle,arcade,günlük,skor tablosu,jetpack,çevrimdışı,rekor,kule,platform`
-(97 characters)
+Serbest modda ilk inişler kolaylaştı. Tur sonunda tek dokunuşla tekrar oynayabilir, ayarlardan gizlilik ve veri silme bilgilerine ulaşabilirsin. Yeni ortam müziği yükseldikçe değişiyor.
 
----
+## English (en-US)
 
-## English (en)
+**Name** Hoppala: Endless Jump
+**Subtitle** A new climb every day
+**Keywords** `platformer,offline,arcade,one finger,bounce,jetpack,vertical,high score,daily,challenge`
 
-**App name:** Hoppala: Zıpla ve Tırman
+**Promotional text**
 
-**Subtitle (30 char max):** Mind the phantom platforms!
+How high can you climb with one finger? Catch a jetpack, chain your stomps and beat your best on today's course.
 
-**Promotional text (170 char max):**
-An endless vertical jumper: drag to steer, dodge phantom platforms, grab a
-jetpack boost, and race friends on the shared daily board.
+**Description**
 
-**Full description:**
+Bounce from the meadow to the stars in Hoppala. Your character jumps automatically. Drag left or right to land on the next platform and climb through eight zones.
 
-Hoppala is an endless vertical jumper you can play straight from your phone's
-browser (or as a native app). Drag to steer, bounce from platform to platform,
-and climb from the ground into the stars.
+• Chase your best in Free mode. In the daily challenge, everyone gets the same course for each date.
+• Ride springs, dodge crumbling platforms and stomp enemies in a row for bonus points.
+• Listen to the music change as you climb, or turn it off in Settings.
+• Play offline. Online rankings require a connection.
 
-- **Relative-drag steering:** your finger never has to sit on the character —
-  it moves by however far you drag.
-- **Phantom platforms:** platforms that flicker in and out as you climb higher,
-  testing your timing.
-- **Jetpack boosts:** grab a pickup for a short burst of upward thrust.
-- **Two modes:** free play, and a Daily mode where everyone shares the same
-  board — Wordle-style, one seed per day.
-- **Game Center leaderboards:** separate boards for your free-play best and
-  the daily run.
-- **Play offline:** add it to your home screen and keep playing without a
-  connection (PWA/offline support).
-- **Tiny footprint:** zero runtime dependencies, gzipped web bundle under
-  60KB.
+**What’s new**
 
-No sign-up needed. Ads only when you choose: when a Free mode run ends, you can
-watch a short ad to continue the same run.
+Enjoy a gentler start in Free mode, quicker retries and new music that changes with altitude. Find privacy and deletion information in Settings.
 
-**Keywords (≤100 char):**
-`jumper,platformer,climber,drag steer,arcade,daily,leaderboard,jetpack,offline,record,tower,endless`
-(98 characters)
+## Shared metadata
 
-**Note:** The App Store listing name is "Hoppala: Zıpla ve Tırman" (per ASC record). The device display name and app icon remain "Hoppala" (shorter CFBundleDisplayName for home screen).
-
----
-
-## Shared metadata (both locales)
-
-| Field | Value |
-|---|---|
-| Support URL | https://github.com/OmerYasirOnal/hoppala |
-| Marketing URL | https://hoppala.vercel.app |
-| Privacy Policy URL | https://hoppala.vercel.app/privacy.html |
-| Category | Games › Arcade |
-| Age rating | 4+ |
-| Price | Free |
-| App Privacy (ASC "App Privacy" section) | Already declared in ASC: identifiers, usage data, diagnostics (AdMob) |
-
-Note: the privacy policy URL depends on `public/privacy.html` from Task 1
-being live on the deployed site — it was not re-verified live as part of this
-task (deploy of Tasks 1-3 happens together per the task-4 brief); confirm
-`https://hoppala.vercel.app/privacy.html` returns 200 before ASC submission.
-
----
+- Marketing URL https://hoppala.vercel.app/
+- Privacy policy https://hoppala.vercel.app/privacy.html
+- Support URL https://hoppala.vercel.app/privacy.html#deletion (verify contact and deployment before use)
+- Free. Review category, age questionnaire, Game Center and privacy against the selected build.
+- If rewarded ads are enabled, append the matching disclosure to both store descriptions.
+  - TR — Serbest modda uygun turların sonunda istersen bir reklam izleyerek bir kez devam edebilirsin.
+  - EN — After eligible Free runs you can choose to watch one ad to continue once.
 
 ## Game Center leaderboard definitions (for ASC setup)
 
@@ -123,7 +71,7 @@ must match exactly or score submission will silently fail.
 | Name (tr) | Serbest Rekor |
 | Name (en) | Free Best |
 | Score format | Integer |
-| Score format suffix | "m" (meters climbed — see `meters()` in `src/main.ts`, `Math.floor(world.maxAltitude / 10)`) |
+| Score format suffix | "m" (score includes stomp bonuses) |
 | Sort order | High to Low |
 | Recurrence | None (all-time) |
 
@@ -136,17 +84,16 @@ must match exactly or score submission will silently fail.
 | Name (tr) | Günlük Tahta |
 | Name (en) | Daily Board |
 | Score format | Integer |
-| Score format suffix | "m" (meters climbed, same unit as free — daily mode uses the same `meters()` scoring, just a fixed daily RNG seed) |
+| Score format suffix | "m" (same unit as free — daily mode uses the same `meters()` scoring, just a fixed daily RNG seed) |
 | Sort order | High to Low |
 | Recurrence | Recurring, resets daily (00:00 local per `src/core/daily.ts` `dayNumber`/`dateKey`) |
 
-Both leaderboards score the same unit (meters climbed, `world.maxAltitude / 10`
-floored) — the game only ever tracks one score dimension, so there's no
+Both leaderboards score the same unit (height plus stomp bonuses) — the game only ever tracks one score dimension, so there's no
 "m" vs. unitless split between them.
 
 ---
 
-## Screenshot provenance
+## Historical 1.0 screenshot provenance (do not submit)
 
 All screenshots are PNG, portrait, one consistent target size per capture
 method (iOS Simulator captures at the simulator's native resolution; the web

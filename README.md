@@ -1,6 +1,6 @@
 # Hoppala 🟡
 
-Endless vertical jumper for your phone's browser. Drag to steer, bounce forever,
+Endless vertical jumper for mobile browsers, iOS and Android. Drag to steer, bounce forever,
 climb from the ground into the stars.
 
 **Play:** https://hoppala.vercel.app — add it to your home screen, works offline.
@@ -11,13 +11,22 @@ phantom platforms and grab jetpack boosts.
 
 ## How it's built
 
-- Vanilla TypeScript + Canvas 2D — no game engine, **zero runtime dependencies**, < 60KB gzip.
+- Vanilla TypeScript + Canvas 2D — no game engine, **no game engine**, < 60KB gzip.
 - Pure, deterministic simulation (`src/game/`) with a seeded PRNG — physics, procedural
   platform generation and the difficulty curve are all unit-tested (Vitest), including a
-  reachability invariant: the generator can never produce an impossible board.
+  cap on vertical gaps between consecutive platforms.
 - Fixed-timestep loop, relative-drag steering (Pointer Events), altitude-reactive
   procedural rendering, WebAudio-synthesized sfx, PWA offline support.
 
 ## Develop
 
-pnpm install · `pnpm dev` · `pnpm test` · `pnpm build`
+pnpm 10 · pnpm install --frozen-lockfile · `pnpm dev` · `pnpm test` · `pnpm build`
+
+## Release
+
+[App Store](https://apps.apple.com/app/id6786738365) · [Privacy](https://hoppala.vercel.app/privacy.html)
+
+See [release status and checks](store/asc-runbook.md) before building a store submission.
+Use [CLAUDE.md](CLAUDE.md) for shared architecture rules. Work on separate branches
+and leave other active worktrees intact. Plans and screenshots are historical unless
+the release checklist identifies them as current.

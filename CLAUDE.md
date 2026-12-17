@@ -7,7 +7,8 @@ Doodle-style endless vertical jumper — a mobile-web PWA. Vanilla TypeScript + 
 
 - Spec (approved): `docs/specs/2026-07-02-hoppala-design.md`
 - v1 plan (8 tasks, full code): `docs/plans/2026-07-02-hoppala-v1.md`
-- Execution ledger (gitignored scratch): `.superpowers/sdd/progress.md` — which plan tasks are done; trust it + `git log`.
+- Current release status for Claude and Codex: `store/asc-runbook.md` and `git log`.
+- Optional local execution ledger: `.superpowers/sdd/progress.md` (gitignored scratch).
 
 ## Commands
 

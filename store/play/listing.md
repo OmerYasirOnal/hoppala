@@ -1,62 +1,41 @@
-# Google Play listing — Hoppala
+# Hoppala — Google Play draft
 
-Package: `com.omeryasironal.hoppala` · versionName 1.10.0 · versionCode 1
-AAB: `android/app/build/outputs/bundle/release/app-release.aab` (signed with the upload key)
-
-AdMob Android: app id `ca-app-pub-9920930529636149~5791865802`, rewarded unit
-`ca-app-pub-9920930529636149/2716100152`. Privacy policy: https://hoppala.vercel.app/privacy.html
+Package `com.omeryasironal.hoppala` · 1.11.0 (2). Confirm available versionCode in Play Console.
+Use the release checklist in ../asc-runbook.md and the conditional ad disclosure in ../metadata.md.
 
 ## English (en-US)
 
-**App name (≤30):** Hoppala
+**Name** Hoppala: Endless Jump
 
-**Short description (≤80):**
-One-tap doodle jumper — climb forever through 8 worlds. Free & offline.
+**Short description** Drag to steer, bounce through eight zones and beat your best offline.
 
-**Full description (≤4000):**
-Hoppala is a calm, endless vertical jumper you can play with one thumb.
+**Description**
 
-Drag to steer, bounce from platform to platform, and climb from the meadow all the way to the cosmos. No timers, no clutter — just a soothing, one-more-jump climb with gentle ambient music.
+Bounce from the meadow to the stars in Hoppala. Your character jumps automatically. Drag left or right to land on the next platform and climb through eight zones.
 
-• One-tap controls — drag to steer, that's it
-• 8 hand-crafted worlds, from Meadow to Cosmos
-• Daily Challenge — everyone climbs the same board each day
-• Global & daily leaderboards
-• Stomp monsters, chain combos, ride jetpacks
-• Calm generative music that gently rises as you climb
-• Plays fully offline — no account, no login required
-
-Free to play. How high can you climb?
+• Chase your best in Free mode. In the daily challenge, everyone gets the same course for each date.
+• Ride springs, dodge crumbling platforms and stomp enemies in a row for bonus points.
+• Listen to the music change as you climb, or turn it off in Settings.
+• Play offline. Online rankings require a connection.
 
 ## Türkçe (tr-TR)
 
-**Uygulama adı (≤30):** Hoppala
+**Ad** Hoppala: Zıplama Oyunu
 
-**Kısa açıklama (≤80):**
-Tek dokunuşluk zıplama oyunu — 8 dünyada sonsuza dek tırman. Ücretsiz.
+**Kısa açıklama** Tek parmakla zıpla, sekiz bölgeyi keşfet ve internetsiz rekorunu kır.
 
-**Tam açıklama (≤4000):**
-Hoppala, tek parmakla oynayabileceğin dingin, sonsuz bir dikey zıplama oyunu.
+**Açıklama**
 
-Sürükleyerek yönlendir, platformdan platforma zıpla ve çayırdan kozmosa kadar tırman. Sayaç yok, karmaşa yok — sadece huzurlu, "bir zıplama daha" dedirten bir tırmanış, yumuşak ambient müzikle.
+Hoppala’da karakterin kendiliğinden zıplar. Parmağını sağa sola sürükle, bir sonraki platforma in ve sekiz bölgede gökyüzünün ötesine tırman.
 
-• Tek dokunuş kontrol — sürükle ve yönlendir, hepsi bu
-• Çayır'dan Kozmos'a 8 özenle tasarlanmış dünya
-• Günlük Meydan Okuma — herkes her gün aynı tahtada yarışır
-• Global ve günlük sıralamalar
-• Canavarları ez, combo yap, jetpack'e bin
-• Tırmandıkça yükselen dingin, üretken müzik
-• Tamamen çevrimdışı oynanır — hesap yok, giriş yok
+• Serbest modda kendi rekorunu geç. Günlük modda herkes aynı tarih için aynı parkurda yarışır.
+• Yaylarla yüksel, kırılan platformlara dikkat et ve düşmanların üstüne art arda zıplayarak bonus kazan.
+• Yükseldikçe değişen müziği dinle veya ayarlardan kapat.
+• İnternetsiz oyna. Çevrimiçi sıralamalar bağlantı gerektirir.
 
-Ücretsiz. Ne kadar yükseğe tırmanabilirsin?
+## Play Console
 
-## Categorization
-- Category: Games → Arcade
-- Content rating: Everyone (no violence/scary content; cartoon monster-stomp)
-- Tags: arcade, casual, jumper, climber, offline
-
-## Data Safety (mirror the iOS App Privacy)
-- Collected & shared for advertising (AdMob): **Device or other IDs** — used for Advertising/Marketing; **linked? No**; **used for tracking? Yes**.
-- Location (approximate), App activity (in-app interactions), App info & performance (crash/diagnostics) per the Google Mobile Ads SDK disclosure.
-- User ID (anonymous Firebase) — App functionality; linked; not for tracking.
-- Data is encrypted in transit; users can request deletion (anonymous — reset in-app).
+Verify the actual target audience, cartoon violence, ads, Data Safety and app access.
+Policy https://hoppala.vercel.app/privacy.html
+Deletion requests https://hoppala.vercel.app/privacy.html#deletion
+Local reset cannot erase Firebase data. Verify the manual request process before submitting.
