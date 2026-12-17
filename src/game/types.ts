@@ -4,6 +4,8 @@ export const TUNING = {
   bounceVy: -1050,
   springMultiplier: 1.8,
   platformW: 68,
+  openingWidth: 98,
+  openingHeight: 700,
   platformH: 14,
   playerR: 16,
   dt: 1 / 60,

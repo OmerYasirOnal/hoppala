@@ -1,7 +1,7 @@
 {
   "name": "hoppala",
   "private": true,
-  "version": "0.2.0",
+  "version": "1.11.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,7 @@
     "test": "vitest run --passWithNoTests",
     "check:size": "node scripts/check-bundle-size.mjs",
     "icons": "node scripts/build-icons.mjs",
-    "cap:sync": "pnpm build && cap sync ios"
+    "cap:sync": "pnpm build && cap sync"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",

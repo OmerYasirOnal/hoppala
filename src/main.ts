@@ -1,3 +1,4 @@
+import { version } from '../package.json';
 import './styles.css';
 import { createLoop } from './core/loop';
 import { mulberry32, type Rng } from './core/rng';
@@ -21,7 +22,7 @@ import { saveOnboarded, saveLang, saveHaptics, saveMusic, resetSave } from './st
 import { lang, setLang, zoneLabel } from './ui/screens';
 import { ZONES, zoneIndexAt, zoneProgress } from './game/zones';
 import { renderZones } from './ui/zones';
-import { showRewardedAdStub } from './ui/ad';
+import { eligibleForAd } from './ui/ad';
 import { shouldOfferRevive } from './ui/revive-policy';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -158,7 +159,8 @@ const ui = createUI(uiRoot, {
     }
     const seed = m === 'daily' ? runId!.seed : Date.now() >>> 0;
     rng = mulberry32(seed);
-    world = createWorld(rng, renderer.viewHeight());
+    world = createWorld(rng, renderer.viewHeight(), m === 'free');
+    overGen++;
     drag.reset(TUNING.viewWidth / 2);
     recordCelebrated = false;
     revivesUsed = 0;
@@ -188,7 +190,7 @@ const ui = createUI(uiRoot, {
   onSettings() {
     const s = loadSave();
     renderSettings(uiRoot, {
-      muted, music: musicOn, haptics: s.haptics ?? true, lang: s.lang ?? 'system', name: online.name(), native: isNative, version: '1.11.0',
+      muted, music: musicOn, haptics: s.haptics ?? true, lang: s.lang ?? 'system', name: online.name(), native: isNative, version,
       sensitivity,
     }, {
       onMute: (m) => { muted = m; sfx.setMuted(m); saveMuted(m); ui.setMuted(m); applyMusic(); },
@@ -227,7 +229,7 @@ const ui = createUI(uiRoot, {
 
 /**
  * Return to the main menu from a pause or game-over. Bumps overGen so any pending game-over-generation
- * callbacks (the async online-rank re-render, the late ad-fill re-check — both guard on `gen !== overGen`)
+ * callbacks (including the async online-rank re-render, guarded on `gen !== overGen`)
  * bail out instead of re-popping the game-over poster over the freshly-opened menu.
  */
 function goToMenu(): void {
@@ -263,10 +265,15 @@ async function doRevive(gen: number): Promise<void> {
   if (gen !== overGen || playing || reviving) return; // stale, resumed, or an ad is already in flight
   reviving = true;
   try {
-    const rewarded = bridge.showRewardedAd ? await bridge.showRewardedAd() : await showRewardedAdStub(uiRoot);
+    const rewarded = !isNative || await bridge.showRewardedAd?.();
+    if (!rewarded && gen === overGen && !playing) {
+      ui.toast(t.adUnavailable);
+      uiRoot.querySelector('#revive')?.remove();
+    }
     if (!rewarded || gen !== overGen || playing) return;
     revivesUsed++;
     revive(world);
+    drag.reset(world.player.x);
     playing = true;
     loop.start();
     ui.showHud();
@@ -304,6 +311,9 @@ const loop = createLoop({
     const comboFrac = (world.comboEndsAt - world.time) / TUNING.comboWindow;
     if (world.combo >= 2 && comboFrac > 0) ui.setCombo(world.combo, comboFrac);
     else ui.clearCombo();
+    if (runZone === 0 && zi > 0 && isNative && revivesUsed === 0 && eligibleForAd(mode, runBestBaseline, m)) {
+      bridge.preloadRewardedAd?.();
+    }
     if (zi > runZone) {
       runZone = zi;
       ui.showZoneBanner(zoneLabel(ZONES[zi]!.key));
@@ -335,37 +345,16 @@ const loop = createLoop({
       bridge.submitScore(m, mode, runId?.day);
       const board = boardForRun(mode, runId?.key);
       const daily = mode === 'daily' && runId ? { day: runId.day, best: Math.max(runBestBaseline, m) } : undefined;
-      // Use the stable platform flag, not the async-populated bridge getter: on native the real bridge
-      // is installed via a dynamic import that may not have resolved yet at an early death. isRewardedAdReady
-      // is undefined until then (→ false), so the button stays correctly withheld rather than dead-tapping.
-      const hasNativeAd = isNative;
-      const onRevive = () => void doRevive(gen);
-      let lastRankStr: string | undefined;
-      // Re-render game-over, recomputing the revive gate each time (ad readiness can change between renders).
-      const renderOver = (rankStr?: string): void => {
-        if (rankStr !== undefined) lastRankStr = rankStr;
-        const adReady = hasNativeAd ? (bridge.isRewardedAdReady?.() ?? false) : true;
-        const offer = shouldOfferRevive(mode, revivesUsed, hasNativeAd, adReady);
-        ui.showGameOver(m, best, isRecord, daily, lastRankStr, world.maxCombo, offer ? onRevive : null);
-      };
-      renderOver(); // instant
+      const ready = eligibleForAd(mode, runBestBaseline, m) && !!bridge.isRewardedAdReady?.();
+      const offer = shouldOfferRevive(mode, revivesUsed, isNative, ready);
+      ui.showGameOver(m, best, isRecord, daily, world.maxCombo,
+        offer ? () => void doRevive(gen) : null, isNative);
       online.submit(board, m);
       if (mode === 'free' && isRecord) online.pushBest(m);
-      // Late-fill: a native rewarded ad may not be preloaded yet at game-over — try once more shortly,
-      // then reveal the revive button if it became available (guarded by this game-over generation).
-      if (mode === 'free' && revivesUsed < 1 && hasNativeAd && !(bridge.isRewardedAdReady?.() ?? false)) {
-        bridge.preloadRewardedAd?.();
-        setTimeout(() => {
-          if (gen !== overGen || playing || reviving) return;
-          if (bridge.isRewardedAdReady?.()) renderOver();
-        }, 2500);
-      }
-      if (online.enabled()) {
+      if (online.enabled() && online.name()) {
         void online.myRank(board, m).then((r) => {
-          if (gen !== overGen || playing) return; // player already moved on
-          const named = !!online.name();
-          const rankStr = named && r ? `${formatRank(r, uiLang)} ${t.players}` : t.syncPending;
-          renderOver(rankStr);
+          if (gen !== overGen || playing || !r) return;
+          ui.setRank(formatRank(r, uiLang));
         });
       }
     }

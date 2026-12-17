@@ -13,7 +13,7 @@ const STRINGS = {
     reached: 'Ulaşılan', zone_meadow: 'Çayır', zone_sky: 'Gökyüzü', zone_clouds: 'Bulutlar', zone_dawn: 'Şafak', zone_aurora: 'Kutup', zone_strato: 'Stratosfer', zone_space: 'Uzay', zone_cosmos: 'Kozmos', newZone: 'Yeni bölge',
     bestCombo: 'En yüksek combo',
     journey: 'Yolculuk', climbForever: 'sonsuza dek tırman', start: 'başlangıç',
-    watchContinue: 'İzle & Devam', adPlaceholder: 'Reklam',
+    watchContinue: 'Reklam izle ve devam et', adUnavailable: 'Reklam kullanılamıyor', continueOnce: 'Bir kez devam et',
     pause: 'Durdur', resume: 'Devam', mainMenu: 'Ana menü', paused: 'Durduruldu',
   },
   en: {
@@ -28,7 +28,7 @@ const STRINGS = {
     reached: 'Reached', zone_meadow: 'Meadow', zone_sky: 'Sky', zone_clouds: 'Clouds', zone_dawn: 'Dawn', zone_aurora: 'Aurora', zone_strato: 'Stratosphere', zone_space: 'Space', zone_cosmos: 'Cosmos', newZone: 'New zone',
     bestCombo: 'Best combo',
     journey: 'Journey', climbForever: 'climb forever', start: 'start',
-    watchContinue: 'Watch & Continue', adPlaceholder: 'Ad',
+    watchContinue: 'Watch ad to continue', adUnavailable: 'Ad unavailable', continueOnce: 'Continue once',
     pause: 'Pause', resume: 'Resume', mainMenu: 'Main menu', paused: 'Paused',
   },
 } as const;
@@ -61,7 +61,8 @@ export function createUI(
   handlers: { onPlay(mode: GameMode): void; onShare(): void; onToggleMute(): boolean; onLeaderboard(): void; onSettings(): void; onZones(): void; onPause(): void; onMainMenu(): void },
 ): {
   showMenu(best: number, daily: { day: number; best: number }, rank?: string): void;
-  showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, rank?: string, bestCombo?: number, onRevive?: (() => void) | null): void;
+  showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, bestCombo?: number, onRevive?: (() => void) | null, rewarded?: boolean): void;
+  setRank(rank: string): void;
   showHud(daily?: { day: number }): void;
   setScore(m: number): void;
   setMuted(muted: boolean): void;
@@ -137,8 +138,9 @@ export function createUI(
 
   let currentScreen: 'menu' | 'over' | null = null;
   /** Swap the panel to a poster screen; play the entrance animation only on a genuine screen change
-   *  (not on in-place data updates like the async rank or the late ad-fill re-render). */
+   *  (not on in-place data updates like a menu rank update). */
   function swapPanel(screen: 'menu' | 'over', build: (poster: HTMLElement) => void): void {
+    root.querySelectorAll('.coach-tip, .zone-banner, .zone-celebrate').forEach((el) => el.remove());
     panel.classList.remove('hidden');
     const animate = currentScreen !== screen;
     currentScreen = screen;
@@ -146,16 +148,7 @@ export function createUI(
     poster.className = `poster ${screen}${animate ? ' enter' : ''}`;
     build(poster);
     panel.replaceChildren(poster);
-    // On an in-place game-over re-render (async rank / late ad-fill), the button list can change
-    // (e.g. the revive button appears, demoting "Again"). Briefly swallow taps so a button that
-    // shifted under the thumb can't cause a mis-tap.
-    if (!animate && screen === 'over') {
-      const actions = poster.querySelector('.poster-actions') as HTMLElement | null;
-      if (actions) {
-        actions.style.pointerEvents = 'none';
-        setTimeout(() => { actions.style.pointerEvents = ''; }, 300);
-      }
-    }
+
   }
 
   function showMenu(best: number, daily: { day: number; best: number }, rank?: string): void {
@@ -188,7 +181,7 @@ export function createUI(
     });
   }
 
-  function showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, rank?: string, bestCombo = 0, onRevive?: (() => void) | null): void {
+  function showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, bestCombo = 0, onRevive?: (() => void) | null, rewarded = false): void {
     clearCombo();
     pauseBtn.classList.add('hidden');
     hud.classList.add('hidden');
@@ -198,13 +191,17 @@ export function createUI(
         : daily
           ? `<div class="sub">${t.dailyBest}: ${daily.best} m</div>`
           : `<div class="sub">${t.best}: ${best} m</div>`;
-      const rankLine = rank ? `<div class="sub">${t.rank}: ${rank}</div>` : '';
+      const rankLine = '<div id="run-rank" class="sub"></div>';
       const comboLine = bestCombo >= 2 ? `<div class="sub">${t.bestCombo}: ×${bestCombo}</div>` : '';
       poster.innerHTML = `<div class="score-big">${score} m</div>${subLine}${rankLine}${comboLine}`;
       const actions = document.createElement('div');
       actions.className = 'poster-actions';
-      if (onRevive) actions.append(button(`📺 ${t.watchContinue}`, false, onRevive));
-      actions.append(button(t.again, !!onRevive, () => handlers.onPlay(daily ? 'daily' : 'free')));
+      actions.append(button(t.again, false, () => handlers.onPlay(daily ? 'daily' : 'free')));
+      if (onRevive) {
+        const resume = button(rewarded ? t.watchContinue : t.continueOnce, true, onRevive);
+        resume.id = 'revive';
+        actions.append(resume);
+      }
       actions.append(button(`🏠 ${t.mainMenu}`, true, handlers.onMainMenu));
       poster.append(actions);
       const icons = document.createElement('div');
@@ -240,7 +237,10 @@ export function createUI(
   function showOnboardingTip(): void {
     const tip = document.createElement('div');
     tip.className = 'coach-tip big';
-    tip.textContent = `👆 ${t.hint}`;
+    tip.textContent = `↔ ${t.hint}`;
+    root.parentElement?.addEventListener('pointermove', (event) => {
+      if (event.buttons) tip.remove();
+    }, { once: true });
     root.append(tip);
     setTimeout(() => tip.classList.add('fade'), 2000);
     setTimeout(() => tip.remove(), 2900);
@@ -315,6 +315,10 @@ export function createUI(
   return {
     showMenu,
     showGameOver,
+    setRank(rank) {
+      const row = panel.querySelector('#run-rank');
+      if (row) row.textContent = `${t.rank}: ${rank}`;
+    },
     showHud,
     setScore: (m) => {
       if (m === lastScore) return;

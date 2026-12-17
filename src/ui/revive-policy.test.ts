@@ -24,3 +24,12 @@ describe('shouldOfferRevive', () => {
     expect(shouldOfferRevive('free', 1, true, true)).toBe(false);
   });
 });
+
+import { eligibleForAd } from './ad';
+
+it('keeps ads out of first runs, short runs and daily challenges', () => {
+  expect(eligibleForAd('free', 0, 200)).toBe(false);
+  expect(eligibleForAd('free', 10, 99)).toBe(false);
+  expect(eligibleForAd('daily', 10, 200)).toBe(false);
+  expect(eligibleForAd('free', 10, 100)).toBe(true);
+});

@@ -41,7 +41,7 @@ export function phantomVisible(plat: Platform, time: number): boolean {
   return (((time + plat.phase) % cycle) + cycle) % cycle < TUNING.phantomOn;
 }
 
-export function createWorld(rng: Rng, viewHeight: number): World {
+export function createWorld(rng: Rng, viewHeight: number, gentleStart = false): World {
   const startY = 0;
   const start: Platform = {
     id: 0, kind: 'static', x: TUNING.viewWidth / 2, y: startY + 60,
@@ -78,6 +78,16 @@ export function createWorld(rng: Rng, viewHeight: number): World {
     events: [],
   };
   fillPlatforms(world, rng);
+  // Keep the daily sequence and random draws identical. Give new free runs
+  // a central first landing, then ease back to normal spacing and width.
+  if (gentleStart) {
+    for (const platform of world.platforms) {
+      const progress = Math.max(0, -platform.y / TUNING.openingHeight);
+      if (progress >= 1) continue;
+      platform.w += (TUNING.openingWidth - platform.w) * (1 - progress);
+      platform.baseX = platform.x = start.x + (platform.x - start.x) * progress;
+    }
+  }
   return world;
 }
 

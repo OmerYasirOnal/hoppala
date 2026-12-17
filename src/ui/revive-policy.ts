@@ -7,7 +7,7 @@ import type { GameMode } from '../platform/bridge';
  * - Free mode only — daily stays fair/deterministic and never revives.
  * - One revive per run.
  * - With a native ad network present, only offer when an ad is actually ready (no silent
- *   dead-taps, App-Review-safe). On web (no native network) the stub is always available.
+ *   dead-taps, App-Review-safe). On web (no native network) one immediate free continue is available.
  */
 export function shouldOfferRevive(
   mode: GameMode,

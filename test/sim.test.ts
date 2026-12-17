@@ -431,3 +431,15 @@ describe('revive', () => {
     expect(w.over).toBe(false);
   });
 });
+
+it('gives a central first landing without changing later platforms or daily RNG', () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const rng = mulberry32(seed);
+    const free = createWorld(rng, VIEW_H, true);
+    const daily = world(seed);
+    expect(free.platforms.filter(p => p.y <= -TUNING.openingHeight))
+      .toEqual(daily.platforms.filter(p => p.y <= -TUNING.openingHeight));
+    for (let frame = 0; frame < 90; frame++) step(free, TUNING.viewWidth / 2, rng);
+    expect(free.maxAltitude).toBeGreaterThan(300);
+  }
+});
