@@ -6,7 +6,7 @@ const STRINGS = {
     copied: 'Kopyalandı!', hint: 'Sürükleyerek yönlendir', free: 'Serbest', daily: 'Günlük', dailyBest: 'Günün rekoru',
     leaderboard: 'Sıralama', global: 'Global', rank: 'Sıralaman', players: 'oyuncu', syncPending: 'senkron bekliyor',
     settings: 'Ayarlar', sound: 'Ses', music: 'Müzik', haptics: 'Titreşim', language: 'Dil', system: 'Sistem', nickname: 'Takma ad',
-    enterName: 'Takma adını seç', save: 'Kaydet', cancel: 'Vazgeç', reset: 'Yerel sıfırla', privacy: 'Gizlilik ve silme talebi', options: 'Reklam tercihleri', report: 'Reklam bildir', unavailable: 'Tercihler kullanılamıyor. Reklamlar kapalı.',
+    enterName: 'Takma adını seç', save: 'Kaydet', cancel: 'Vazgeç', reset: 'Kaydı sıfırla', privacy: 'Gizlilik ve silme talebi', options: 'Reklam tercihleri', report: 'Reklam bildir', unavailable: 'Tercihler kullanılamıyor. Reklamlar kapalı.',
     resetConfirm: 'Bu cihazdaki oyun kaydı ve bekleyen skorlar silinsin mi? Bulut kayıtları ve sıralamalar kalır. Veriler tekrar eşitlenebilir.', offline: 'çevrimdışı', refresh: 'Yenile', loading: 'Yükleniyor…',
     close: 'Kapat', you: 'Sen', version: 'Sürüm', credits: 'Künye', invalidName: '3–16 karakter, uygun bir ad gir',
     sensitivity: 'Hassasiyet',
@@ -21,7 +21,7 @@ const STRINGS = {
     copied: 'Copied!', hint: 'Drag to steer', free: 'Free', daily: 'Daily', dailyBest: "Today's best",
     leaderboard: 'Leaderboard', global: 'Global', rank: 'Your rank', players: 'players', syncPending: 'sync pending',
     settings: 'Settings', sound: 'Sound', music: 'Music', haptics: 'Haptics', language: 'Language', system: 'System', nickname: 'Nickname',
-    enterName: 'Pick your nickname', save: 'Save', cancel: 'Cancel', reset: 'Reset local', privacy: 'Privacy & deletion', options: 'Ad choices', report: 'Report ad', unavailable: 'Choices unavailable. Ads are off.',
+    enterName: 'Pick your nickname', save: 'Save', cancel: 'Cancel', reset: 'Reset save', privacy: 'Privacy & deletion', options: 'Ad choices', report: 'Report ad', unavailable: 'Choices unavailable. Ads are off.',
     resetConfirm: 'Clear the game save and pending scores on this device? Cloud saves and rankings remain. Sync may restore data.', offline: 'offline', refresh: 'Refresh', loading: 'Loading…',
     close: 'Close', you: 'You', version: 'Version', credits: 'Credits', invalidName: 'Enter a valid 3–16 char name',
     sensitivity: 'Sensitivity',
@@ -70,7 +70,6 @@ export function createUI(
   showOnboardingTip(): void;
   setZone(name: string, progress: number): void;
   showZoneBanner(name: string): void;
-  showZoneCelebration(name: string, color: string): void;
   setCombo(combo: number, fraction: number): void;
   clearCombo(): void;
   showPause(cbs: { onResume(): void; onMainMenu(): void }): void;
@@ -140,7 +139,7 @@ export function createUI(
   /** Swap the panel to a poster screen; play the entrance animation only on a genuine screen change
    *  (not on in-place data updates like a menu rank update). */
   function swapPanel(screen: 'menu' | 'over', build: (poster: HTMLElement) => void): void {
-    root.querySelectorAll('.coach-tip, .zone-banner, .zone-celebrate').forEach((el) => el.remove());
+    root.querySelectorAll('.coach-tip, .zone-banner').forEach((el) => el.remove());
     panel.classList.remove('hidden');
     const animate = currentScreen !== screen;
     currentScreen = screen;
@@ -148,7 +147,6 @@ export function createUI(
     poster.className = `poster ${screen}${animate ? ' enter' : ''}`;
     build(poster);
     panel.replaceChildren(poster);
-
   }
 
   function showMenu(best: number, daily: { day: number; best: number }, rank?: string): void {
@@ -261,23 +259,13 @@ export function createUI(
   }
 
   function showZoneBanner(name: string): void {
+    root.querySelector('.zone-banner')?.remove();
     const b = document.createElement('div');
     b.className = 'zone-banner';
     b.textContent = name;
     root.append(b);
     setTimeout(() => b.classList.add('fade'), 900);
     setTimeout(() => b.remove(), 1600);
-  }
-
-  function showZoneCelebration(name: string, color: string): void {
-    const c = document.createElement('div');
-    c.className = 'zone-celebrate';
-    c.style.setProperty('--zc', color);
-    c.innerHTML = `<div class="zc-card"><div class="zc-title">🎉 ${t.newZone}</div><div class="zc-name">${name}</div></div>`;
-    root.append(c);
-    c.addEventListener('click', () => c.remove());
-    setTimeout(() => c.classList.add('fade'), 2200);
-    setTimeout(() => c.remove(), 3000);
   }
 
   function showPause(cbs: { onResume(): void; onMainMenu(): void }): void {
@@ -330,7 +318,6 @@ export function createUI(
     showOnboardingTip,
     setZone,
     showZoneBanner,
-    showZoneCelebration,
     setCombo,
     clearCombo,
     showPause,

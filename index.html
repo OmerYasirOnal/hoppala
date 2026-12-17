@@ -4,7 +4,29 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#0b1220" />
-    <title>Hoppala</title>
+    <title>Hoppala – Sonsuz Zıplama Oyunu | Endless Jumper</title>
+    <meta name="description" content="Hoppala’yı tarayıcında oyna. Tek parmakla platformlara zıpla, jetpack yakala ve her gün aynı parkurda arkadaşlarınla yarış. İlk yüklemeden sonra çevrimdışı oyna." />
+    <link rel="canonical" href="https://hoppala.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Hoppala – Sonsuz Zıplama Oyunu" />
+    <meta property="og:description" content="Bugünün parkurunda kaç metreye çıkabilirsin?" />
+    <meta property="og:url" content="https://hoppala.vercel.app/" />
+    <meta property="og:image" content="https://hoppala.vercel.app/icons/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Hoppala",
+        "url": "https://hoppala.vercel.app/",
+        "image": "https://hoppala.vercel.app/icons/icon-512.png",
+        "description": "Tek parmakla oynanan sonsuz zıplama oyunu. Her gün yeni bir ortak parkur.",
+        "inLanguage": ["tr", "en"],
+        "gamePlatform": ["Web browser", "iOS"],
+        "isAccessibleForFree": true,
+        "sameAs": "https://apps.apple.com/app/id6786738365"
+      }
+    </script>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <script type="module" src="/src/main.ts"></script>
@@ -14,5 +36,20 @@
       <canvas id="game"></canvas>
       <div id="ui"></div>
     </div>
+    <details id="guide">
+      <summary><span lang="tr">Nasıl oynanır?</span><span lang="en">How to play</span></summary>
+      <section lang="tr">
+        <h2>Hoppala nasıl oynanır?</h2>
+        <p>Hoppala ücretsiz bir zıplama oyunu. Karakter kendi zıplar. Parmağını sağa veya sola sürükleyerek platformlara in. Düşmanların üstüne bas, jetpack ile hızlan ve sekiz bölgeyi keşfet.</p>
+        <p>Serbest modda rekorunu geliştir. Günlük modda aynı tarih için herkes aynı parkuru oynar. İlk yükleme tamamlandıktan sonra internetsiz oynayabilirsin. Sıralama için bağlantı gerekir.</p>
+      </section>
+      <section lang="en">
+        <h2>How to play Hoppala</h2>
+        <p>Hoppala is a free endless jumper. You bounce automatically. Drag left or right to land on platforms, stomp enemies and catch jetpacks as you climb through eight zones.</p>
+        <p>Beat your best in Free mode or try the daily challenge. Everyone plays the same course for each date. Play offline after the first full load. Rankings need an internet connection.</p>
+      </section>
+      <a href="https://apps.apple.com/app/id6786738365">App Store</a>
+      <a lang="tr" href="/privacy.html">Gizlilik</a><a lang="en" href="/privacy.html#en">Privacy</a>
+    </details>
   </body>
 </html>

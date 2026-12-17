@@ -1,3 +1,4 @@
+import { eligibleForAd } from './ad';
 import { describe, it, expect } from 'vitest';
 import { shouldOfferRevive } from './revive-policy';
 
@@ -25,7 +26,6 @@ describe('shouldOfferRevive', () => {
   });
 });
 
-import { eligibleForAd } from './ad';
 
 it('keeps ads out of first runs, short runs and daily challenges', () => {
   expect(eligibleForAd('free', 0, 200)).toBe(false);

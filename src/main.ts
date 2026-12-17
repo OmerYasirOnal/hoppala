@@ -63,6 +63,11 @@ const isNative = 'Capacitor' in window;
 const uiLang: 'tr' | 'en' = save.lang === 'tr' || save.lang === 'en' ? save.lang : lang();
 setLang(uiLang); // re-point the string table to the persisted override before createUI/showMenu run
 document.documentElement.lang = uiLang;
+document.documentElement.classList.toggle('native', isNative);
+const guide = document.querySelector<HTMLDetailsElement>('#guide');
+document.addEventListener('pointerdown', (e) => {
+  if (guide?.open && !guide.contains(e.target as Node)) guide.open = false;
+});
 
 let rng: Rng = mulberry32(Date.now() >>> 0);
 let world: World = createWorld(rng, renderer.viewHeight());
@@ -316,15 +321,14 @@ const loop = createLoop({
     }
     if (zi > runZone) {
       runZone = zi;
-      ui.showZoneBanner(zoneLabel(ZONES[zi]!.key));
+      const zone = zoneLabel(ZONES[zi]!.key);
+      ui.showZoneBanner(zi > maxZone ? `🎉 ${t.newZone} · ${zone}` : zone);
       music.setZone(zi); // the ambient pad rises in key as the player climbs into a new zone
       music.chime();
       if (zi > maxZone) {
         maxZone = zi;
         saveMaxZone(maxZone);
         online.pushMaxZone(maxZone);
-        const z = ZONES[zi]!;
-        ui.showZoneCelebration(zoneLabel(z.key), `rgb(${z.top[0]},${z.top[1]},${z.top[2]})`);
       }
     }
     if (!recordCelebrated && runBestBaseline > 0 && m > runBestBaseline) {

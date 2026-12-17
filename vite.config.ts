@@ -29,6 +29,7 @@ export default defineConfig({
       includeAssets: ['icon.svg'],
       workbox: {
         // Never precache the Firebase chunk — it must stay lazy and out of the install payload.
+        navigateFallbackDenylist: [/^\/privacy\.html/],
         globIgnores: ['**/firebase-*.js'],
         runtimeCaching: [
           {
