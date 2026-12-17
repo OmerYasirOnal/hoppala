@@ -1,3 +1,4 @@
+import { ADS_ENABLED } from './admob-config';
 import { registerPlugin, Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { dayNumber } from '../core/daily';
@@ -65,6 +66,7 @@ export function install(): void {
       if (!isIOS) return;
       safe(() => GameCenter.showLeaderboard());
     },
+    privacyOptions: ADS_ENABLED ? () => initAdMob(true) : undefined,
     showRewardedAd,
     isRewardedAdReady,
     preloadRewardedAd,
@@ -72,5 +74,5 @@ export function install(): void {
 
   setBridge(nativeBridge);
   if (isIOS) safe(() => GameCenter.authenticate());
-  safe(() => initAdMob());
+  if (ADS_ENABLED) void initAdMob();
 }

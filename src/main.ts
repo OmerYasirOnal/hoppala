@@ -11,6 +11,7 @@ import { createUI, t } from './ui/screens';
 import { loadSave, saveBest, saveMuted, saveDailyBest, saveSensitivity, saveMaxZone } from './storage';
 import { dayNumber, dateKey, runIdentity, type RunIdentity } from './core/daily';
 import { bridge, type GameMode } from './platform/bridge';
+import { drain } from './online/queue';
 import { online } from './online';
 import { boardForRun, formatRank } from './online/rank';
 import { renderLeaderboard, type LeaderboardView } from './ui/leaderboard';
@@ -60,6 +61,7 @@ sfx.setMuted(muted);
 const isNative = 'Capacitor' in window;
 const uiLang: 'tr' | 'en' = save.lang === 'tr' || save.lang === 'en' ? save.lang : lang();
 setLang(uiLang); // re-point the string table to the persisted override before createUI/showMenu run
+document.documentElement.lang = uiLang;
 
 let rng: Rng = mulberry32(Date.now() >>> 0);
 let world: World = createWorld(rng, renderer.viewHeight());
@@ -194,7 +196,8 @@ const ui = createUI(uiRoot, {
       onHaptics: (on) => saveHaptics(on),
       onLang: (l) => { saveLang(l); location.reload(); }, // reload re-renders every screen in the new language
       onEditName: () => { void online.editName((current) => askNickname(uiRoot, current)); },
-      onReset: () => { resetSave(); location.reload(); },
+      privacyOptions: bridge.privacyOptions,
+      onReset: () => { drain(); resetSave(); location.reload(); },
       onClose: () => {},
       onSensitivity: (n) => { sensitivity = n; saveSensitivity(n); },
     });

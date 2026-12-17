@@ -5,13 +5,11 @@ import { Capacitor } from '@capacitor/core';
 
 const platform: 'ios' | 'android' = Capacitor.getPlatform() === 'android' ? 'android' : 'ios';
 
-// Test-ad mode is per-platform. Both platforms now have real AdMob apps + rewarded units, so both ship
-// real ads. (Real ads only fill once each store listing is live/approved; until then the revive button
-// gates on ad-readiness and simply stays hidden — never a dead tap.)
-const TESTING_BY_PLATFORM: Record<'ios' | 'android', boolean> = { ios: false, android: false };
-
-/** Whether the current platform serves Google TEST rewarded ads (vs. the real unit). */
-export const TESTING = TESTING_BY_PLATFORM[platform];
+// Keep each release off until that app's content controls and networks have been reviewed.
+// Only explicit test builds may request Google's sample inventory.
+export const TESTING = import.meta.env.VITE_AD_MODE === 'test';
+export const ADS_ENABLED = TESTING || (import.meta.env.PROD &&
+  import.meta.env.VITE_AD_MODE === 'reviewed-' + platform);
 
 /** Rewarded ad units per platform. `real` = the AdMob-console unit; `test` = Google's official test unit. */
 const REWARDED = {

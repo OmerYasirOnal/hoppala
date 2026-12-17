@@ -86,7 +86,9 @@ html, body { height: 100%; background: #0b1220; overscroll-behavior: none; }
      Play button (starting a game) and the settings can't be adjusted. */
   pointer-events: auto;
 }
+.settings-overlay a { color: #94eab3; padding: 6px 0; }
 .modal {
+  max-height: 100%; overflow-y: auto; touch-action: pan-y;
   background: #121a2c;
   border: 1px solid #22304d;
   border-radius: 16px;

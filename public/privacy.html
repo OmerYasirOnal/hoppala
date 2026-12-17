@@ -100,19 +100,20 @@
           <circle cx="288" cy="222" r="14" fill="#1c1c28" />
         </svg>
       </div>
+      <a href="/">← Oyuna dön / Back to game</a>
       <h1>Hoppala — Gizlilik Politikası / Privacy Policy</h1>
-      <p class="meta">Son güncelleme / Last updated: 2026-12-16</p>
+      <p class="meta">Son güncelleme / Last updated: 2026-12-17</p>
 
       <p class="lang-divider">Türkçe</p>
       <section>
         <h2>Ne topluyoruz?</h2>
-        <p>Hoppala çevrimdışı oynanabilir; internet yokken hiçbir veri gönderilmez. Online özellikleri (liderlik tablosu ve bulut kaydı) kullandığında şunlar toplanır: rastgele oluşturulmuş <strong>anonim bir kimlik</strong>, senin seçtiğin bir <strong>takma ad</strong> ve <strong>oyun skorların</strong>. Ad, e-posta, telefon veya konum gibi kişisel bilgi istemeyiz; kendi analiz aracımız yoktur. Mobil uygulamada reklam için Google AdMob kullanılır; topladığı veriler aşağıda anlatılır.</p>
+        <p>Hoppala çevrimdışı oynanabilir; internet yokken hiçbir veri gönderilmez. Çevrimiçi özellikler etkinse açılışta Firebase oturumu otomatik başlatılır. İşlenebilen veriler: rastgele oluşturulmuş <strong>anonim bir kimlik</strong>, senin seçtiğin bir <strong>takma ad</strong> ve <strong>oyun skorların</strong>. Ad, e-posta, telefon veya konum gibi kişisel bilgi istemeyiz; kendi analiz aracımız yoktur. Reklam etkin mobil sürümlerde Google AdMob kullanılır, topladığı veriler aşağıda anlatılır.</p>
       </section>
       <section>
         <h2>Reklamlar (Google AdMob)</h2>
-        <p>Mobil uygulamada yalnızca isteğe bağlı, ödüllü reklam vardır: Serbest modda tur bitince istersen kısa bir reklam izleyip aynı tura devam edersin. İzlemek istemezsen reklam açılmaz. Web sürümünde reklam ağı yoktur.</p>
+        <p>Reklam etkin mobil sürümlerde yalnızca isteğe bağlı, ödüllü reklam vardır: Serbest modda tur bitince istersen kısa bir reklam izleyip aynı tura devam edersin. İzlemek istemezsen reklam açılmaz. Web sürümünde reklam ağı yoktur.</p>
         <ul>
-          <li>Reklamın hazır olması için AdMob uygulama açılınca başlar ve şu verileri işleyebilir: IP adresi (yaklaşık konum çıkarılabilir), cihaz kimliği, reklam etkileşimleri, çökme ve performans bilgileri.</li>
+          <li>Reklamın hazır olması için AdMob ön yükleme sırasında şu verileri işleyebilir: IP adresi (yaklaşık konum çıkarılabilir), cihaz kimliği, reklam etkileşimleri, çökme ve performans bilgileri.</li>
           <li>iOS'ta reklam kimliğin (IDFA) yalnızca takip izni verirsen kullanılır. İznini Ayarlar → Gizlilik ve Güvenlik → Takip bölümünden değiştirebilirsin.</li>
           <li>Yasaların gerektirdiği bölgelerde (örneğin Avrupa Ekonomik Alanı) Google'ın onay formu gösterilir.</li>
         </ul>
@@ -122,7 +123,7 @@
         <h2>Skorlar nerede tutulur?</h2>
         <ul>
           <li>Skorların ve ayarların önce kendi cihazında saklanır; oyun internetsiz de tam çalışır.</li>
-          <li>İnternet varsa skorların ve takma adın, Google Firebase üzerinde anonim kimliğine bağlı olarak liderlik tablosu ve cihazlar arası kayıt için saklanır.</li>
+          <li>İnternet varsa skorların ve takma adın, Google Firebase üzerinde anonim kimliğine bağlı olarak liderlik tablosu ve bulut kaydı için saklanır.</li>
           <li>Liderlik tablosunda görünen takma adın ve skorun diğer oyuncular tarafından herkese açık görülebilir.</li>
         </ul>
       </section>
@@ -136,25 +137,28 @@
       </section>
       <section>
         <h2>Üçüncü taraflar</h2>
-        <p>Online özellikler için Google Firebase (anonim kimlik + veritabanı), mobil uygulamadaki reklamlar için Google AdMob, iOS'ta skorlar için Apple Game Center kullanılır. Ayrı bir analiz servisi kullanmayız.</p>
+        <p>Online özellikler için Google Firebase (anonim kimlik + veritabanı), reklam etkin sürümlerde Google AdMob, iOS'ta skorlar için Apple Game Center kullanılır. Ayrı bir analiz servisi kullanmayız.</p>
       </section>
       <section>
-        <h2>İletişim</h2>
+        <h2 id="silme">Saklama, silme ve reklam bildirimi</h2>
+        <p>Yerel kayıt ve gönderilmeyi bekleyen skorlar cihazda saklanır. Ayarlardan sıfırlama bunları temizler. Firebase oturumu, bulut kaydı ve yayımlanmış skorlar kalır. Eşitleme verileri geri getirebilir.</p>
+        <p>Bulut kayıtları için otomatik süre sonu yoktur. Anonim hesabın, takma adın ve skorlarının silinmesini aşağıdaki adresten isteyebilirsin. İlgili takma adı ve varsa oyun gününü belirt. Silmeden önce kayıt sahipliği doğrulanmalıdır. Game Center verilerini Apple yönetir.</p>
+        <p>Uygunsuz reklamı aynı adrese oyun tarihi, saat ve reklamın adıyla bildirebilirsin. Parola veya kişisel belge gönderme.</p>
         <p>Sorularınız için: <a href="mailto:omeryasir.onal@stu.fsm.edu.tr">omeryasir.onal@stu.fsm.edu.tr</a></p>
       </section>
 
       <hr />
 
-      <p class="lang-divider">English</p>
+      <p class="lang-divider" id="en">English</p>
       <section>
         <h2>What we collect</h2>
-        <p>Hoppala is playable offline; without a connection, no data is sent. When you use its online features (leaderboard and cloud save), the following are collected: a randomly generated <strong>anonymous identifier</strong>, a <strong>nickname</strong> you choose, and your <strong>gameplay scores</strong>. We ask for no personal information such as name, email, phone, or location; we run no analytics of our own. The mobile app uses Google AdMob for ads; the data it collects is described below.</p>
+        <p>Hoppala is playable offline; without a connection, no data is sent. When online services are enabled, Firebase signs in automatically at startup. Data may include a randomly generated <strong>anonymous identifier</strong>, a <strong>nickname</strong> you choose, and your <strong>gameplay scores</strong>. We ask for no personal information such as name, email, phone, or location; we run no analytics of our own. Some mobile builds use Google AdMob for ads. The data it collects is described below.</p>
       </section>
       <section>
         <h2>Ads (Google AdMob)</h2>
-        <p>The mobile app has optional rewarded ads only: when a Free mode run ends, you can choose to watch a short ad and continue the same run. If you don't choose to, no ad is shown. The web version contains no ad network.</p>
+        <p>Ad-enabled mobile builds have optional rewarded ads only: when a Free mode run ends, you can choose to watch a short ad and continue the same run. If you don't choose to, no ad is shown. The web version contains no ad network.</p>
         <ul>
-          <li>To have an ad ready, AdMob starts when the app opens and may process: IP address (which can be used to estimate approximate location), device identifiers, ad interactions, and crash and performance data.</li>
+          <li>To have an ad ready, AdMob may preload an ad before you choose to watch it and process: IP address (which can be used to estimate approximate location), device identifiers, ad interactions, and crash and performance data.</li>
           <li>On iOS, your advertising identifier (IDFA) is used only if you allow tracking. You can change this in Settings → Privacy &amp; Security → Tracking.</li>
           <li>Where the law requires it (for example in the European Economic Area), Google's consent form is shown.</li>
         </ul>
@@ -164,7 +168,7 @@
         <h2>Where scores live</h2>
         <ul>
           <li>Your scores and settings are stored on your own device first; the game works fully offline.</li>
-          <li>When online, your scores and nickname are stored on Google Firebase, tied to your anonymous identifier, for the leaderboard and cross-device save.</li>
+          <li>When online, your scores and nickname are stored on Google Firebase, tied to your anonymous identifier, for the leaderboard and cloud save.</li>
           <li>The nickname and score shown on the leaderboard are publicly visible to other players.</li>
         </ul>
       </section>
@@ -178,10 +182,13 @@
       </section>
       <section>
         <h2>Third parties</h2>
-        <p>Online features use Google Firebase (anonymous identity + database), ads in the mobile app use Google AdMob, and scores on iOS use Apple Game Center. We use no separate analytics service.</p>
+        <p>Online features use Google Firebase (anonymous identity + database), ads in ad-enabled builds use Google AdMob, and scores on iOS use Apple Game Center. We use no separate analytics service.</p>
       </section>
       <section>
-        <h2>Contact</h2>
+        <h2 id="deletion">Retention, deletion and ad reports</h2>
+        <p>Resetting in Settings clears local saves and queued scores. Your Firebase session, cloud save and published scores remain. Sync can restore data.</p>
+        <p>Cloud saves have no automatic expiry in the game. To request deletion of your anonymous account, nickname and scores, email the address below with your nickname and game date if available. Ownership must be verified before deletion. Apple manages Game Center data.</p>
+        <p>To report an inappropriate ad, include its name and when it appeared. Never send passwords or identity documents.</p>
         <p>Questions: <a href="mailto:omeryasir.onal@stu.fsm.edu.tr">omeryasir.onal@stu.fsm.edu.tr</a></p>
       </section>
 

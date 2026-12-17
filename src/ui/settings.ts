@@ -18,6 +18,7 @@ export interface SettingsCallbacks {
   onLang(lang: 'tr' | 'en' | 'system'): void;
   onEditName(): void;
   onReset(): void;
+  privacyOptions?: () => Promise<boolean>;
   onClose(): void;
   onSensitivity(n: number): void;
 }
@@ -27,6 +28,7 @@ export function renderSettings(root: HTMLElement, state: SettingsState, cbs: Set
   root.querySelector('.settings-overlay')?.remove();
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay settings-overlay';
+  const tr = document.documentElement.lang === 'tr';
   overlay.innerHTML = `
     <div class="modal">
       <h2>${t.settings}</h2>
@@ -41,9 +43,11 @@ export function renderSettings(root: HTMLElement, state: SettingsState, cbs: Set
         </select>
       </label>
       <label class="row"><span>${t.sensitivity}</span><input type="range" id="set-sens" min="0.5" max="2" step="0.1" value="${state.sensitivity}" /></label>
-      <div class="row"><span>${t.nickname}</span><button class="ghost" id="set-name">${state.name ?? '—'}</button></div>
+      <div class="row"><span>${t.nickname}</span><button class="ghost" id="set-name"></button></div>
       <div class="row"><span>${t.version}</span><span class="dim">${state.version}</span></div>
-      <div class="row"><span>${t.credits}</span><span class="dim">Hoppala · vanilla TS</span></div>
+      <div class="row"><a href="/privacy.html${tr ? '' : '#en'}">${t.privacy}</a></div>
+      ${cbs.privacyOptions ? `<div class="row"><button class="ghost" id="ad-options">${t.options}</button>
+        <a href="/privacy.html#${tr ? 'silme' : 'deletion'}">${t.report}</a></div>` : ''}
       <div class="modal-actions">
         <button class="ghost danger" id="set-reset">${t.reset}</button>
         <button id="set-close">${t.close}</button>
@@ -64,7 +68,12 @@ export function renderSettings(root: HTMLElement, state: SettingsState, cbs: Set
   (overlay.querySelector('#set-sens') as HTMLInputElement).addEventListener('input', (e) => {
     cbs.onSensitivity(parseFloat((e.target as HTMLInputElement).value));
   });
-  (overlay.querySelector('#set-name') as HTMLButtonElement).addEventListener('click', cbs.onEditName);
+  const name = overlay.querySelector<HTMLButtonElement>('#set-name')!;
+  name.textContent = state.name ?? '—';
+  name.addEventListener('click', cbs.onEditName);
+  overlay.querySelector('#ad-options')?.addEventListener('click', async () => {
+    if (!await cbs.privacyOptions?.()) alert(t.unavailable);
+  });
   (overlay.querySelector('#set-reset') as HTMLButtonElement).addEventListener('click', () => {
     if (confirm(t.resetConfirm)) cbs.onReset();
   });

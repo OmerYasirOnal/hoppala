@@ -28,8 +28,13 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSUserTrackingUsageDescription</key>
-	<string>Allow tracking so the ads you see are more relevant and to help support the game.</string>
+	<key>GADDelayAppMeasurementInit</key>
+	<true/>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>tr</string>
+	</array>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

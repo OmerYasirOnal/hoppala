@@ -1,73 +1,62 @@
 import type { PluginListenerHandle } from '@capacitor/core';
-import { AdMob, AdmobConsentStatus, RewardAdPluginEvents, type AdOptions } from '@capacitor-community/admob';
-import { REWARDED_AD_UNIT_ID, TESTING } from './admob-config';
+import { AdMob, AdmobConsentStatus, MaxAdContentRating, RewardAdPluginEvents, type AdOptions } from '@capacitor-community/admob';
+import { ADS_ENABLED, REWARDED_AD_UNIT_ID, TESTING } from './admob-config';
 
-const AD_OPTS: AdOptions = { adId: REWARDED_AD_UNIT_ID, isTesting: TESTING };
+const AD_OPTS: AdOptions = { adId: REWARDED_AD_UNIT_ID, isTesting: TESTING, npa: true };
 
-/** Whether a rewarded ad is prepared and ready to show instantly. */
-let loaded = false;
-/** A prepare is in flight — prevents duplicate concurrent preloads (e.g. game-over re-checks). */
-let loading = false;
+let allowed = false;
+let generation = 0;
+let initialized = false;
+let busy = false;
+let loadedAt = 0;
 
-/** Prepare the next rewarded ad in the background (fire-and-forget) for instant playback. */
 function preload(): void {
-  if (loading) return;
-  loading = true;
-  loaded = false;
-  AdMob.prepareRewardVideoAd(AD_OPTS)
-    .then(() => {
-      loaded = true;
-    })
-    .catch(() => {
-      loaded = false; // will be retried lazily by showRewardedAd()
-    })
-    .finally(() => {
-      loading = false;
-    });
+  if (!allowed || busy || isRewardedAdReady()) return;
+  const request = generation;
+  busy = true;
+  void AdMob.prepareRewardVideoAd(AD_OPTS)
+    .then(() => { if (request === generation && allowed) loadedAt = Date.now(); })
+    .catch(() => { loadedAt = 0; })
+    .finally(() => { busy = false; });
 }
 
-/** Whether a rewarded ad is preloaded and ready to show instantly. */
 export function isRewardedAdReady(): boolean {
-  return loaded;
+  const age = Date.now() - loadedAt;
+  return allowed && loadedAt > 0 && age >= 0 && age < 55 * 60_000;
 }
 
-/** (Re)preload a rewarded ad in the background if one isn't already ready. Fire-and-forget. */
 export function preloadRewardedAd(): void {
-  if (!loaded) preload();
+  preload();
 }
 
-/**
- * Best-effort AdMob bring-up: SDK init, App Tracking Transparency, UMP (GDPR) consent, and the
- * first ad preload. Every step is guarded — nothing here ever blocks startup or throws into the app.
- */
-export async function initAdMob(): Promise<void> {
-  // iOS App Tracking Transparency prompt (no-op on platforms without ATT).
+// Every entry point fails closed. Changing preferences invalidates even an in-flight load.
+export async function initAdMob(changePreferences = false): Promise<boolean> {
+  if (!ADS_ENABLED) return false;
+  const request = ++generation;
+  allowed = false;
+  loadedAt = 0;
   try {
-    await AdMob.requestTrackingAuthorization();
-  } catch {
-    /* ATT unavailable — continue */
-  }
-  // UMP / GDPR consent: request info, and only surface the form when it's required. Per Google's
-  // documented UMP+GMA ordering, consent must be resolved before the Mobile Ads SDK starts.
-  try {
-    const info = await AdMob.requestConsentInfo();
-    if (info.status === AdmobConsentStatus.REQUIRED) {
-      await AdMob.showConsentForm();
+    if (changePreferences) await AdMob.showPrivacyOptionsForm();
+    let info = await AdMob.requestConsentInfo();
+    if (request !== generation) return false;
+    if (info.status === AdmobConsentStatus.REQUIRED) info = await AdMob.showConsentForm();
+    if (request !== generation || info.canRequestAds !== true ||
+        (info.status !== AdmobConsentStatus.OBTAINED && info.status !== AdmobConsentStatus.NOT_REQUIRED)) return false;
+    if (!initialized) {
+      await AdMob.initialize({ initializeForTesting: TESTING, maxAdContentRating: MaxAdContentRating.General });
+      initialized = true;
     }
+    if (request !== generation) return false;
+    allowed = true;
+    return true;
   } catch {
-    /* consent flow unavailable — continue */
+    return false;
   }
-  try {
-    await AdMob.initialize({ initializeForTesting: TESTING });
-  } catch {
-    return; // SDK unavailable — leave bridge.showRewardedAd to resolve false gracefully
-  }
-  preload();
 }
 
 /**
  * Show a rewarded ad and resolve `true` ONLY when the user earns the reward, `false` on decline
- * or any failure. Guaranteed to resolve (never hangs the caller). Re-preloads for the next revive.
+ * or any failure. Guaranteed to resolve (never hangs the caller).
  *
  * IMPORTANT: the native plugin's showRewardVideoAd() only RESOLVES when a reward is earned and only
  * REJECTS when no ad is loaded — on a plain dismiss (the common case) it never settles. So we derive
@@ -75,19 +64,10 @@ export async function initAdMob(): Promise<void> {
  * show call, plus a safety timeout so the caller can never hang.
  */
 export async function showRewardedAd(): Promise<boolean> {
-  // Cold path: if nothing is preloaded, prepare now (a short load) before showing. Bounded by a timeout so
-  // a native prepare that never settles can't latch the caller's in-flight guard forever (never hang).
-  if (!loaded) {
-    const prepared = await Promise.race([
-      AdMob.prepareRewardVideoAd(AD_OPTS).then(() => true, () => false),
-      new Promise<boolean>((r) => setTimeout(() => r(false), 10_000)),
-    ]);
-    if (!prepared) {
-      preload(); // try to warm one up for next time
-      return false;
-    }
-    loaded = true;
-  }
+  if (!isRewardedAdReady() || busy) return false;
+  const request = generation;
+  loadedAt = 0;
+  busy = true;
 
   return new Promise<boolean>((resolve) => {
     let rewarded = false;
@@ -100,7 +80,7 @@ export async function showRewardedAd(): Promise<boolean> {
       settled = true;
       if (timer) clearTimeout(timer);
       for (const s of subs) void s.remove().catch(() => {});
-      preload(); // warm the next rewarded ad
+      busy = false;
       resolve(result);
     };
 
@@ -112,7 +92,7 @@ export async function showRewardedAd(): Promise<boolean> {
         subs.push(await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => { rewarded = true; }));
         subs.push(await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => settle(rewarded)));
         subs.push(await AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => settle(false)));
-        loaded = false; // the prepared ad is now being consumed
+        if (settled || !allowed || request !== generation) return settle(false);
         await AdMob.showRewardVideoAd().catch(() => settle(false)); // rejects only when no ad is loaded
       } catch {
         settle(false); // addListener or show setup failed — resolve gracefully, never throw
