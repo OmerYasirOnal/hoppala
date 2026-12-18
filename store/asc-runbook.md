@@ -2,11 +2,12 @@
 
 ## Local candidate — 2026-12-18
 
-- Branch `codex/release-readiness`, app commit `ad85889`. No push, PR, merge or deployment.
+- Branch `codex/release-readiness`, app commit `7026cbb`. No push, PR, merge or deployment.
 - 1.11.0, iOS build 7 and Android versionCode 2. App Store public version 1.10.0.
   Public Google Play release unconfirmed. Check both consoles for build numbers before signing.
 - Claude's `feat/store-review` at `f224fe0` remains separate. Keep its worktree.
-- Local checks passed in a temporary copy with Firebase and ad serving off.
+- Latest web checks passed in a temporary copy (130 tests, TypeScript, production PWA, 19.4 KB gzip core, TR/EN guide at 320×568 in WebKit). Rebuild native apps before device QA.
+- Previous candidate `ad85889` passed in a temporary copy with Firebase and ad serving off.
   127 tests, TypeScript, production PWA, 19.3 KB gzip core, unsigned iOS Release
   and Android release bundle. Mobile browser checks used Chromium and WebKit.
 - iOS 27.3 launch failure fixed with the scene lifecycle. Verified the new unsigned
@@ -28,7 +29,9 @@
    or `pnpm exec cap sync android` per build. Check the actual signed artifacts.
 3. On devices test offline launch after installation, touch, audio, pause, retry,
    privacy links, Game Center and online scores with authorized test accounts.
-   Never test with live inventory.
+   Turn Haptics off mid-session and confirm no vibration on the next bounce or game over.
+   On a fresh install confirm the first-run guide (goal + drag) in TR and EN, and that an
+   early drag in Free mode still lands the first jump. Never test with live inventory.
 4. Publish the approved privacy text before submitting. Confirm contact access,
    retention and manual deletion handling for Firebase Auth, cloud saves and scores.
    An alias alone cannot prove ownership. Local reset does not delete cloud data.
