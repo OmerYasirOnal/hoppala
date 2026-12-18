@@ -1,14 +1,19 @@
 # Hoppala release checklist
 
-## Local candidate — 2026-12-17
+## Local candidate — 2026-12-18
 
-- Branch `codex/release-readiness`, app commit `17f8a90`. No push, PR, merge or deployment.
+- Branch `codex/release-readiness`, app commit `ad85889`. No push, PR, merge or deployment.
 - 1.11.0, iOS build 7 and Android versionCode 2. App Store public version 1.10.0.
   Public Google Play release unconfirmed. Check both consoles for build numbers before signing.
 - Claude's `feat/store-review` at `f224fe0` remains separate. Keep its worktree.
 - Local checks passed in a temporary copy with Firebase and ad serving off.
   127 tests, TypeScript, production PWA, 19.3 KB gzip core, unsigned iOS Release
   and Android release bundle. Mobile browser checks used Chromium and WebKit.
+- iOS 27.3 launch failure fixed with the scene lifecycle. Verified the new unsigned
+  Release build and a separate signed iPhone 11 QA install (`.qa`, sample ads,
+  Firebase and Game Center disabled). The iOS simulator showed Test mode and
+  Reward granted. Physical-device reward and resume are still unconfirmed.
+  Do not submit this QA build. Rebuild from the tracked target with release signing.
 - Next step after approval: push for a draft PR and CI. Obtain separate authorization
   for merge, deployment, console changes and submission.
 
