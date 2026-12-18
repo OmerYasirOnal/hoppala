@@ -2,7 +2,7 @@ import { version } from '../package.json';
 import './styles.css';
 import { createLoop } from './core/loop';
 import { mulberry32, type Rng } from './core/rng';
-import { createWorld, step, revive } from './game/sim';
+import { createWorld, step, revive, steerScale } from './game/sim';
 import { TUNING, type World } from './game/types';
 import { attachDrag } from './input/drag';
 import { createRenderer } from './render/renderer';
@@ -11,7 +11,7 @@ import { createMusic } from './audio/music';
 import { createUI, t } from './ui/screens';
 import { loadSave, saveBest, saveMuted, saveDailyBest, saveSensitivity, saveMaxZone } from './storage';
 import { dayNumber, dateKey, runIdentity, type RunIdentity } from './core/daily';
-import { bridge, type GameMode } from './platform/bridge';
+import { bridge, setHapticsEnabled, type GameMode } from './platform/bridge';
 import { drain } from './online/queue';
 import { online } from './online';
 import { boardForRun, formatRank } from './online/rank';
@@ -55,9 +55,11 @@ let best = save.best;
 // seed from the all-time best so pre-v1.3 players immediately see the zones they earned
 let maxZone = Math.max(save.maxZone ?? 0, zoneIndexAt(best));
 let sensitivity = save.sensitivity ?? 1;
-const drag = attachDrag(app, TUNING.viewWidth, canvas, () => sensitivity);
+let landed = false; // first landing of the current run; softens free-run steering until then
+const drag = attachDrag(app, TUNING.viewWidth, canvas, () => sensitivity * steerScale(mode === 'free', landed));
 let runZone = 0; // highest zone index shown as a banner this run
 sfx.setMuted(muted);
+setHapticsEnabled(save.haptics ?? true);
 
 const isNative = 'Capacitor' in window;
 const uiLang: 'tr' | 'en' = save.lang === 'tr' || save.lang === 'en' ? save.lang : lang();
@@ -167,6 +169,7 @@ const ui = createUI(uiRoot, {
     world = createWorld(rng, renderer.viewHeight(), m === 'free');
     overGen++;
     drag.reset(TUNING.viewWidth / 2);
+    landed = false;
     recordCelebrated = false;
     revivesUsed = 0;
     playing = true;
@@ -200,7 +203,7 @@ const ui = createUI(uiRoot, {
     }, {
       onMute: (m) => { muted = m; sfx.setMuted(m); saveMuted(m); ui.setMuted(m); applyMusic(); },
       onMusic: (on) => { musicOn = on; saveMusic(on); music.start(); applyMusic(); },
-      onHaptics: (on) => saveHaptics(on),
+      onHaptics: (on) => { saveHaptics(on); setHapticsEnabled(on); },
       onLang: (l) => { saveLang(l); location.reload(); }, // reload re-renders every screen in the new language
       onEditName: () => { void online.editName((current) => askNickname(uiRoot, current)); },
       privacyOptions: bridge.privacyOptions,
@@ -293,6 +296,7 @@ const loop = createLoop({
     step(world, drag.targetX(), rng);
     const foot = world.player.y + TUNING.playerR;
     for (const e of world.events) {
+      if (e === 'bounce' || e === 'spring' || e === 'break') landed = true;
       bridge.onEvent(e);
       if (e !== 'gameover' && e !== 'stomp') sfx.play(e);
       if (e === 'bounce') renderer.burst(world.player.x, foot, 'dust', world.time);

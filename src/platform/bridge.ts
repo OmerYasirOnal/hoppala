@@ -21,13 +21,20 @@ let current: PlatformBridge = {
   submitScore() {},
 };
 
+let hapticsOn = true;
+
 export function setBridge(b: PlatformBridge): void {
   current = b;
 }
 
+/** Player's Haptics setting. Applied on the next event, so toggling it mid-session takes effect at once. */
+export function setHapticsEnabled(on: boolean): void {
+  hapticsOn = on;
+}
+
 /** Stable import for main.ts — delegates to whatever bridge is installed. */
 export const bridge: PlatformBridge = {
-  onEvent: (e) => current.onEvent(e),
+  onEvent: (e) => { if (hapticsOn) current.onEvent(e); },
   submitScore: (score, mode, day) => current.submitScore(score, mode, day),
   showLeaderboard: () => current.showLeaderboard?.(),
   get privacyOptions() { return current.privacyOptions; },

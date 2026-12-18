@@ -9,7 +9,7 @@ const STRINGS = {
     enterName: 'Takma adını seç', save: 'Kaydet', cancel: 'Vazgeç', reset: 'Kaydı sıfırla', privacy: 'Gizlilik ve silme talebi', options: 'Reklam tercihleri', report: 'Reklam bildir', unavailable: 'Tercihler kullanılamıyor. Reklamlar kapalı.',
     resetConfirm: 'Bu cihazdaki oyun kaydı ve bekleyen skorlar silinsin mi? Bulut kayıtları ve sıralamalar kalır. Veriler tekrar eşitlenebilir.', offline: 'çevrimdışı', refresh: 'Yenile', loading: 'Yükleniyor…',
     close: 'Kapat', you: 'Sen', version: 'Sürüm', credits: 'Künye', invalidName: '3–16 karakter, uygun bir ad gir',
-    sensitivity: 'Hassasiyet',
+    sensitivity: 'Hassasiyet', coach: 'Yükseğe tırman · Sürükle, platforma in',
     reached: 'Ulaşılan', zone_meadow: 'Çayır', zone_sky: 'Gökyüzü', zone_clouds: 'Bulutlar', zone_dawn: 'Şafak', zone_aurora: 'Kutup', zone_strato: 'Stratosfer', zone_space: 'Uzay', zone_cosmos: 'Kozmos', newZone: 'Yeni bölge',
     bestCombo: 'En yüksek combo',
     journey: 'Yolculuk', climbForever: 'sonsuza dek tırman', start: 'başlangıç',
@@ -24,7 +24,7 @@ const STRINGS = {
     enterName: 'Pick your nickname', save: 'Save', cancel: 'Cancel', reset: 'Reset save', privacy: 'Privacy & deletion', options: 'Ad choices', report: 'Report ad', unavailable: 'Choices unavailable. Ads are off.',
     resetConfirm: 'Clear the game save and pending scores on this device? Cloud saves and rankings remain. Sync may restore data.', offline: 'offline', refresh: 'Refresh', loading: 'Loading…',
     close: 'Close', you: 'You', version: 'Version', credits: 'Credits', invalidName: 'Enter a valid 3–16 char name',
-    sensitivity: 'Sensitivity',
+    sensitivity: 'Sensitivity', coach: 'Climb high · Drag to land on platforms',
     reached: 'Reached', zone_meadow: 'Meadow', zone_sky: 'Sky', zone_clouds: 'Clouds', zone_dawn: 'Dawn', zone_aurora: 'Aurora', zone_strato: 'Stratosphere', zone_space: 'Space', zone_cosmos: 'Cosmos', newZone: 'New zone',
     bestCombo: 'Best combo',
     journey: 'Journey', climbForever: 'climb forever', start: 'start',
@@ -235,7 +235,7 @@ export function createUI(
   function showOnboardingTip(): void {
     const tip = document.createElement('div');
     tip.className = 'coach-tip big';
-    tip.textContent = `↔ ${t.hint}`;
+    tip.textContent = `↔ ${t.coach}`;
     root.parentElement?.addEventListener('pointermove', (event) => {
       if (event.buttons) tip.remove();
     }, { once: true });

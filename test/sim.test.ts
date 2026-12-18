@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { mulberry32 } from '../src/core/rng';
-import { createWorld, step, phantomVisible, shortestWrapDelta, revive } from '../src/game/sim';
+import { createWorld, step, phantomVisible, shortestWrapDelta, revive, steerScale } from '../src/game/sim';
 import { TUNING, type Platform } from '../src/game/types';
 
 const VIEW_H = 700;
@@ -442,4 +442,29 @@ it('gives a central first landing without changing later platforms or daily RNG'
     for (let frame = 0; frame < 90; frame++) step(free, TUNING.viewWidth / 2, rng);
     expect(free.maxAltitude).toBeGreaterThan(300);
   }
+});
+
+describe('opening steer', () => {
+  it('softens only free runs and only until the first landing', () => {
+    expect(steerScale(true, false)).toBe(TUNING.openingSteer);
+    expect(steerScale(true, true)).toBe(1);
+    expect(steerScale(false, false)).toBe(1); // daily keeps full input
+    expect(TUNING.openingSteer).toBeGreaterThanOrEqual(0.5); // a light touch, not a lock
+  });
+
+  it('a 90 px drag before the first landing still lands in a free run', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const rng = mulberry32(seed);
+      const w = createWorld(rng, VIEW_H, true);
+      // the whole drag happens before landing, so the target settles at 90 px * scale
+      const target = TUNING.viewWidth / 2 + 90 * steerScale(true, false);
+      let landed = false;
+      for (let frame = 0; frame < 180 && !landed && !w.over; frame++) {
+        step(w, target, rng);
+        landed = w.events.some((e) => e === 'bounce' || e === 'spring' || e === 'break');
+      }
+      expect(w.over, `seed ${seed}`).toBe(false);
+      expect(landed, `seed ${seed}`).toBe(true);
+    }
+  });
 });

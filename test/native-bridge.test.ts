@@ -1,5 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { hapticFor, shouldSubmitDaily, LEADERBOARDS } from '../src/platform/native-install';
+import { bridge, setBridge, setHapticsEnabled } from '../src/platform/bridge';
+
+describe('bridge: haptics setting', () => {
+  it('stops native events as soon as haptics are off and resumes when back on', () => {
+    const seen: string[] = [];
+    setBridge({ onEvent: (e) => seen.push(e), submitScore() {} });
+    bridge.onEvent('bounce');
+    setHapticsEnabled(false);
+    bridge.onEvent('spring');
+    bridge.onEvent('gameover');
+    setHapticsEnabled(true);
+    bridge.onEvent('record');
+    expect(seen).toEqual(['bounce', 'record']);
+  });
+});
 
 describe('native-install: hapticFor', () => {
   it('maps every sim/UI event to its haptic kind', () => {

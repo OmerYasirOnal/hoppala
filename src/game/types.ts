@@ -6,6 +6,7 @@ export const TUNING = {
   platformW: 68,
   openingWidth: 98,
   openingHeight: 700,
+  openingSteer: 0.6, // free runs only: drag scale until the first landing (90 px drag -> 54 px, inside the ~60 px catch of the 98 px opening platform)
   platformH: 14,
   playerR: 16,
   dt: 1 / 60,

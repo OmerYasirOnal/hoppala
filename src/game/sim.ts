@@ -41,6 +41,14 @@ export function phantomVisible(plat: Platform, time: number): boolean {
   return (((time + plat.phase) % cycle) + cycle) % cycle < TUNING.phantomOn;
 }
 
+/**
+ * Drag scale for the current moment. A new free run softens steering until the first
+ * landing; daily runs always get full input so the shared board stays comparable.
+ */
+export function steerScale(gentleStart: boolean, landed: boolean): number {
+  return gentleStart && !landed ? TUNING.openingSteer : 1;
+}
+
 export function createWorld(rng: Rng, viewHeight: number, gentleStart = false): World {
   const startY = 0;
   const start: Platform = {
