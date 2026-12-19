@@ -21,6 +21,9 @@ export const TUNING = {
   stompVy: -1300, // stomp bounce impulse (stronger than a normal bounce, weaker than a spring)
   stompBonus: 3, // bonus meters added per combo level on a stomp
   comboWindow: 1.5, // s within which the next stomp extends the combo
+  sideSpringFrom: 700, // px (70 m): free runs offer optional side springs once the eased opening (openingHeight) is behind
+  sideSpringChance: 0.18, // per chain gap
+  sideSpringW: 46, // narrower than any chain platform: the long precise drag is the price of a 3x jump
 } as const;
 
 /** Peak height of a normal bounce: v² / 2g ≈ 250.6 px. */
@@ -95,6 +98,8 @@ export interface World {
   maxAltitude: number; // px climbed
   over: boolean;
   nextSpawnY: number; // y of the highest platform placed so far
+  lastChain: Platform; // highest main-chain platform placed so far
+  sideSprings: boolean; // free runs only: optional narrow springs opposite the chain's path
   idSeq: number;
   events: SimEvent[]; // emitted during the last step
 }

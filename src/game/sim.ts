@@ -1,5 +1,5 @@
 import type { Rng } from '../core/rng';
-import { nextPlatform, spawnExtras } from './spawner';
+import { nextPlatform, sideSpring, spawnExtras } from './spawner';
 import { JUMP_HEIGHT, TUNING, type Enemy, type Platform, type World } from './types';
 
 const SPAWN_AHEAD_FACTOR = 1.0; // keep one screen of platforms above the camera
@@ -49,6 +49,7 @@ export function steerScale(gentleStart: boolean, landed: boolean): number {
   return gentleStart && !landed ? TUNING.openingSteer : 1;
 }
 
+/** `gentleStart` marks a free run: an easier opening and optional side springs. Daily runs stay identical. */
 export function createWorld(rng: Rng, viewHeight: number, gentleStart = false): World {
   const startY = 0;
   const start: Platform = {
@@ -82,6 +83,8 @@ export function createWorld(rng: Rng, viewHeight: number, gentleStart = false): 
     maxAltitude: 0,
     over: false,
     nextSpawnY: start.y,
+    lastChain: start,
+    sideSprings: gentleStart,
     idSeq: 1,
     events: [],
   };
@@ -111,6 +114,12 @@ function fillPlatforms(world: World, rng: Rng): void {
     if (extras.phantom) world.platforms.push(extras.phantom);
     if (extras.pickup) world.pickups.push(extras.pickup);
     if (extras.enemy) world.enemies.push(extras.enemy);
+    if (world.sideSprings) {
+      // reads only seeded positions and uses its own id range: the chain and its ids are unchanged
+      const side = sideSpring(world.lastChain, p, altitude, 1_000_000 + p.id);
+      if (side) world.platforms.push(side);
+    }
+    world.lastChain = p;
   }
 }
 

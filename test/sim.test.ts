@@ -4,6 +4,7 @@ import { createWorld, step, phantomVisible, shortestWrapDelta, revive, steerScal
 import { TUNING, type Platform } from '../src/game/types';
 
 const VIEW_H = 700;
+const SIDE_IDS = 1_000_000; // side springs use their own id range
 
 function world(seed = 1) {
   return createWorld(mulberry32(seed), VIEW_H);
@@ -437,8 +438,8 @@ it('gives a central first landing without changing later platforms or daily RNG'
     const rng = mulberry32(seed);
     const free = createWorld(rng, VIEW_H, true);
     const daily = world(seed);
-    expect(free.platforms.filter(p => p.y <= -TUNING.openingHeight))
-      .toEqual(daily.platforms.filter(p => p.y <= -TUNING.openingHeight));
+    const chain = (w: typeof free) => w.platforms.filter(p => p.y <= -TUNING.openingHeight && p.id < SIDE_IDS);
+    expect(chain(free)).toEqual(chain(daily));
     for (let frame = 0; frame < 90; frame++) step(free, TUNING.viewWidth / 2, rng);
     expect(free.maxAltitude).toBeGreaterThan(300);
   }
@@ -466,5 +467,66 @@ describe('opening steer', () => {
       expect(w.over, `seed ${seed}`).toBe(false);
       expect(landed, `seed ${seed}`).toBe(true);
     }
+  });
+});
+
+describe('side springs (free runs)', () => {
+  /** Climb a world with an invulnerable boost so the spawner fills far above the start. */
+  function climb(w: ReturnType<typeof world>, rng: ReturnType<typeof mulberry32>, frames: number) {
+    for (let f = 0; f < frames; f++) {
+      w.player.boostT = TUNING.boostDuration;
+      step(w, TUNING.viewWidth / 2, rng);
+    }
+  }
+
+  it('never appear in daily runs and draw nothing from the run RNG', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const fr = mulberry32(seed);
+      const dr = mulberry32(seed);
+      const free = createWorld(fr, VIEW_H, true);
+      const daily = createWorld(dr, VIEW_H);
+      climb(free, fr, 400);
+      climb(daily, dr, 400);
+      expect(daily.platforms.some(p => p.id >= SIDE_IDS)).toBe(false);
+      expect(free.platforms.filter(p => p.id < SIDE_IDS)).toEqual(daily.platforms);
+      expect(free.enemies).toEqual(daily.enemies);
+      expect(free.pickups).toEqual(daily.pickups);
+      expect(fr()).toBe(dr()); // both streams advanced by exactly the same draws
+    }
+  });
+
+  it('sit off the chain path, within one jump of the lower platform, after the opening', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const rng = mulberry32(seed);
+      const w = createWorld(rng, VIEW_H, true);
+      const chain = new Map<number, Platform>();
+      const sides: Platform[] = [];
+      for (let f = 0; f < 500; f++) {
+        w.player.boostT = TUNING.boostDuration;
+        step(w, TUNING.viewWidth / 2, rng);
+        for (const p of w.platforms) {
+          if (p.id >= SIDE_IDS) { if (!sides.includes(p)) sides.push(p); } else if (p.kind !== 'phantom') chain.set(p.id, p);
+        }
+      }
+      const ordered = [...chain.values()].sort((a, b) => b.y - a.y); // bottom to top
+      for (const s of sides) {
+        seen++;
+        const upper = chain.get(s.id - SIDE_IDS)!;
+        const lower = ordered[ordered.indexOf(upper) - 1]!;
+        expect(s.kind).toBe('spring');
+        expect(s.w).toBeLessThan(TUNING.platformW - 10);
+        expect(-lower.y).toBeGreaterThanOrEqual(TUNING.sideSpringFrom);
+        expect(s.y).toBeLessThan(lower.y); // above the lower platform...
+        expect(lower.y - s.y).toBeLessThan(0.8 * (TUNING.bounceVy ** 2) / (2 * TUNING.gravity)); // ...within one bounce
+        if (upper.amp > 0 || lower.amp > 0) continue; // a moving platform's path shifts; extra landings only help there
+        // horizontal distance from the spring to the path lower -> upper (wrap-aware)
+        const d = shortestWrapDelta(lower.x, upper.x);
+        let clear = Infinity;
+        for (let t = 0; t <= 1; t += 0.05) clear = Math.min(clear, Math.abs(shortestWrapDelta(lower.x + d * t, s.x)));
+        expect(clear).toBeGreaterThan(70);
+      }
+    }
+    expect(seen).toBeGreaterThan(100);
   });
 });
