@@ -27,6 +27,17 @@
   on an iOS 27 simulator (Debug, ads and Firebase off). Not yet tried by real players.
   Free-mode bests become easier for skilled players. Decide before release whether it
   ships in this candidate or the next one.
+- 2026-12-19 fresh-eyes play review (web dist on localhost, then source). Fixed:
+  `571b7a5` a revived Free run died to the first enemy as the boost ended (bots steering
+  1.5 s late: 54 of 1052 revives within 2 s, now 0); `d0f6535` the landing squash floated
+  5 css px above the platform, now drawn on it; `4a84dd1` on iPad the pause glyph sat on the
+  dark letterbox bar, and platforms behind the cards read as bars inside the buttons.
+  Daily and no-revive bot stats are byte-identical. Raw data:
+  docs/specs/data/2026-12-19-revive-grace-and-contact.json. 138 tests, 19.9 KB gzip core.
+  Played on a separate iOS 27 simulator (Debug, ads and Firebase off) through Web Inspector
+  pointer events, not real touches: run, fall, game over, retry. Kept as is: eased opening
+  (idle play reaches 70 m), screen-edge wrap with no hint, side springs, rare combos.
+  Not verified: revive on native (needs ads), real players, a real device.
 - JS Eval error at iOS launch: benign. Since the scene lifecycle (`ad85889`), Capacitor
   fires `resume` on cold launch before the page loads. Nothing listens to it. No fix.
 - Next step after approval: push for a draft PR and CI. Obtain separate authorization
