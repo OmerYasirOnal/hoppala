@@ -20,6 +20,15 @@
   TR/EN menus, guide tip and privacy anchors are correct; Daily shows no revive; reward
   then resume works. Fixed: a revive ad open longer than 60 s lost its reward, and in-app
   privacy anchors sat under the status bar. Still needs a device check.
+- 2026-12-19 gameplay prototype `5080a9d`: optional narrow side springs in Free runs
+  from 70 m. Design, bot measurement and raw data are in
+  docs/specs/2026-12-19-hoppala-side-springs-design.md. Daily courses are unchanged.
+  Opening and first landing are unchanged. 133 tests, 19.7 KB gzip core. Seen working
+  on an iOS 27 simulator (Debug, ads and Firebase off). Not yet tried by real players.
+  Free-mode bests become easier for skilled players. Decide before release whether it
+  ships in this candidate or the next one.
+- JS Eval error at iOS launch: benign. Since the scene lifecycle (`ad85889`), Capacitor
+  fires `resume` on cold launch before the page loads. Nothing listens to it. No fix.
 - Next step after approval: push for a draft PR and CI. Obtain separate authorization
   for merge, deployment, console changes and submission.
 
