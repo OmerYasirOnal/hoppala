@@ -15,6 +15,11 @@
   Firebase and Game Center disabled). The iOS simulator showed Test mode and
   Reward granted. Physical-device reward and resume are still unconfirmed.
   Do not submit this QA build. Rebuild from the tracked target with release signing.
+- 2026-12-19 iOS 27 simulator, Debug, sample ads, Firebase off: early drag still lands
+  the first Free jump; Haptics off sends no native haptic calls until switched back on;
+  TR/EN menus, guide tip and privacy anchors are correct; Daily shows no revive; reward
+  then resume works. Fixed: a revive ad open longer than 60 s lost its reward, and in-app
+  privacy anchors sat under the status bar. Still needs a device check.
 - Next step after approval: push for a draft PR and CI. Obtain separate authorization
   for merge, deployment, console changes and submission.
 
