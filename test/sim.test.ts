@@ -423,6 +423,39 @@ describe('revive', () => {
     expect(w.player.prevY).toBe(w.player.y); // interpolation collapsed
   });
 
+  it('lets the coasting flight pass an enemy right after the revive boost ends', () => {
+    const rng = mulberry32(4);
+    const w = createWorld(rng, VIEW_H);
+    w.over = true;
+    revive(w);
+    const steps = Math.round(TUNING.boostDuration / TUNING.dt) + 2;
+    for (let i = 0; i < steps; i++) step(w, w.player.x, rng);
+    expect(w.player.boostT).toBe(0);
+    expect(w.player.vy).toBeLessThan(0); // still rising
+    w.enemies = [{ id: 99, x: w.player.x, y: w.player.y - 10, baseX: w.player.x, amp: 0, speed: 0, phase: 0, dead: false }];
+    step(w, w.player.x, rng);
+    expect(w.over).toBe(false);
+  });
+
+  it('ends the grace after the coast, and a jetpack pickup never grants it', () => {
+    const rng = mulberry32(5);
+    const w = createWorld(rng, VIEW_H);
+    w.over = true;
+    revive(w);
+    const steps = Math.round((TUNING.boostDuration + TUNING.reviveGrace) / TUNING.dt) + 1;
+    for (let i = 0; i < steps; i++) step(w, w.player.x, rng);
+    expect(w.player.graceT).toBe(0);
+    w.enemies = [{ id: 98, x: w.player.x, y: w.player.y, baseX: w.player.x, amp: 0, speed: 0, phase: 0, dead: false }];
+    step(w, w.player.x, rng);
+    expect(w.over).toBe(true);
+
+    const v = createWorld(mulberry32(6), VIEW_H);
+    v.pickups = [{ id: 97, x: v.player.x, y: v.player.y, taken: false }];
+    step(v, v.player.x, rng);
+    expect(v.player.boostT).toBeGreaterThan(0);
+    expect(v.player.graceT).toBe(0);
+  });
+
   it('does not immediately die again after reviving (boost carries it back)', () => {
     const rng = mulberry32(3);
     const w = createWorld(rng, 700);

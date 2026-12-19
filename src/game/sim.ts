@@ -65,6 +65,7 @@ export function createWorld(rng: Rng, viewHeight: number, gentleStart = false): 
       prevX: TUNING.viewWidth / 2,
       prevY: startY,
       boostT: 0,
+      graceT: 0,
     },
     platforms: [start],
     pickups: [],
@@ -139,6 +140,7 @@ export function step(world: World, targetX: number, rng: Rng): void {
   p.x = wrapX(p.x + shortestWrapDelta(p.x, wrapX(targetX)) * TUNING.steerSmoothing);
 
   // integrate vertical motion (jetpack boost overrides gravity + collision)
+  if (p.graceT > 0) p.graceT = Math.max(0, p.graceT - dt);
   let footBefore = p.y + TUNING.playerR;
   if (p.boostT > 0) {
     p.boostT = Math.max(0, p.boostT - dt);
@@ -225,7 +227,7 @@ export function step(world: World, targetX: number, rng: Rng): void {
       p.vy = TUNING.stompVy;
       world.events.push('stomp');
       registerStomp(world, e);
-    } else if (bodyHit) {
+    } else if (bodyHit && p.graceT === 0) {
       world.over = true;
       world.events.push('gameover');
     }
@@ -254,7 +256,8 @@ export function step(world: World, targetX: number, rng: Rng): void {
 /**
  * Resume a dead run in place (Free-mode revive). Deterministic: a pure function of world state.
  * Reuses the jetpack boost for a safe re-entry — invulnerable upward flight back into the
- * reachable platform field. Preserves all score-bearing state (maxAltitude, stompBonus, combo).
+ * reachable platform field, plus a short grace while that flight coasts to its peak.
+ * Preserves all score-bearing state (maxAltitude, stompBonus, combo).
  */
 export function revive(world: World): void {
   world.over = false;
@@ -263,6 +266,9 @@ export function revive(world: World): void {
   p.prevY = p.y; // collapse interpolation so the render doesn't streak from the old position
   p.vy = 0;
   p.boostT = TUNING.boostDuration; // invulnerable upward flight clears hazards + reaches platforms
+  // the flight keeps rising after the boost; a player still reaching for the screen must not
+  // meet an enemy the moment the boost ends
+  p.graceT = TUNING.boostDuration + TUNING.reviveGrace;
   world.events = []; // don't replay the 'gameover' event
   world.stompFx = [];
 }

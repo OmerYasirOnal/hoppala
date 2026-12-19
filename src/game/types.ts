@@ -15,6 +15,7 @@ export const TUNING = {
   phantomOff: 0.9, // s invisible per cycle
   boostVy: -1400, // px/s driven during a jetpack boost
   boostDuration: 1.2, // s
+  reviveGrace: 0.7, // s after a revive boost ends: enemies can't kill while the flight coasts to its peak
   pickupR: 12,
   steerSmoothing: 0.5, // 1 = instant snap to the drag target; lower = smoother/eased horizontal follow
   enemyR: 15,
@@ -51,6 +52,7 @@ export interface Player {
   prevX: number;
   prevY: number;
   boostT: number; // remaining jetpack time; 0 = normal physics
+  graceT: number; // revive only: remaining time enemy contact can't end the run
 }
 
 export interface Pickup {
