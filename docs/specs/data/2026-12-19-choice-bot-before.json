@@ -1,0 +1,324 @@
+{
+  "free": {
+    "choices": {
+      "first60s": {
+        "jumps": 142652,
+        "optionsPerJump": 2.1,
+        "rewardReachable": 0.243,
+        "choiceRate": 0.113,
+        "choicesByReward": {
+          "spring": 3918,
+          "enemy": 10366,
+          "pickup": 1838
+        }
+      },
+      "later60to240s": {
+        "jumps": 241136,
+        "optionsPerJump": 1.29,
+        "rewardReachable": 0.175,
+        "choiceRate": 0.075,
+        "choicesByReward": {
+          "enemy": 12008,
+          "pickup": 989,
+          "spring": 5014
+        }
+      },
+      "alt0to300m": {
+        "jumps": 58251,
+        "optionsPerJump": 2.8,
+        "rewardReachable": 0.146,
+        "choiceRate": 0.104,
+        "choicesByReward": {
+          "spring": 4145,
+          "pickup": 603,
+          "enemy": 1321
+        }
+      },
+      "alt300to1000m": {
+        "jumps": 109933,
+        "optionsPerJump": 1.59,
+        "rewardReachable": 0.237,
+        "choiceRate": 0.127,
+        "choicesByReward": {
+          "enemy": 9081,
+          "pickup": 1302,
+          "spring": 3604
+        }
+      },
+      "alt1000mUp": {
+        "jumps": 215604,
+        "optionsPerJump": 1.26,
+        "rewardReachable": 0.196,
+        "choiceRate": 0.065,
+        "choicesByReward": {
+          "enemy": 11972,
+          "pickup": 922,
+          "spring": 1183
+        }
+      }
+    },
+    "safe": {
+      "runs": 2000,
+      "deathRate60": 0.173,
+      "deathRate240": 0.505,
+      "firstLandingFail": 0,
+      "m60": 1286.2,
+      "medianFinal": 1791,
+      "m180": 2065.4,
+      "secondsTo300m": 24.2,
+      "stompsPerRun": 2.7,
+      "springsPerRun": 4.9,
+      "causes": {
+        "fall:phantom": 301,
+        "fall:static": 179,
+        "fall:none": 43,
+        "enemy:rising:not-aiming": 130,
+        "fall:moving": 278,
+        "fall:crumbling": 42,
+        "enemy:rising:aimed-it": 12,
+        "fall:spring": 9,
+        "fall:enemy": 9,
+        "enemy:rising:aimed-other": 7,
+        "enemy:falling:not-aiming": 1
+      }
+    },
+    "greedy": {
+      "runs": 2000,
+      "deathRate60": 0.164,
+      "deathRate240": 0.449,
+      "firstLandingFail": 0,
+      "m60": 1419.1,
+      "medianFinal": 1951,
+      "m180": 2318,
+      "secondsTo300m": 21.6,
+      "stompsPerRun": 10.3,
+      "springsPerRun": 7.2,
+      "causes": {
+        "enemy:rising:aimed-other": 77,
+        "fall:moving": 188,
+        "fall:phantom": 262,
+        "fall:none": 31,
+        "enemy:rising:not-aiming": 21,
+        "fall:static": 135,
+        "fall:crumbling": 69,
+        "fall:enemy": 37,
+        "enemy:rising:aimed-it": 58,
+        "fall:spring": 13,
+        "fall:pickup": 4,
+        "enemy:falling:not-aiming": 3
+      }
+    },
+    "skilled": {
+      "runs": 2000,
+      "deathRate60": 0.102,
+      "deathRate240": 0.358,
+      "firstLandingFail": 0,
+      "m60": 1522,
+      "medianFinal": 3267,
+      "m180": 3124.6,
+      "secondsTo300m": 22.7,
+      "stompsPerRun": 16.5,
+      "springsPerRun": 10.5,
+      "causes": {
+        "fall:phantom": 189,
+        "fall:moving": 128,
+        "enemy:rising:aimed-other": 107,
+        "fall:crumbling": 36,
+        "enemy:rising:not-aiming": 46,
+        "fall:static": 71,
+        "fall:none": 28,
+        "enemy:rising:aimed-it": 85,
+        "fall:enemy": 13,
+        "fall:spring": 8,
+        "enemy:falling:not-aiming": 4,
+        "enemy:falling:aimed-other": 1
+      }
+    },
+    "noisy": {
+      "runs": 2000,
+      "deathRate60": 0.323,
+      "deathRate240": 0.453,
+      "firstLandingFail": 0,
+      "m60": 1059.9,
+      "medianFinal": 1073,
+      "m180": 1170.8,
+      "secondsTo300m": 19.3,
+      "stompsPerRun": 3.3,
+      "springsPerRun": 3.4,
+      "causes": {
+        "fall:static": 171,
+        "fall:phantom": 242,
+        "fall:moving": 223,
+        "fall:crumbling": 64,
+        "enemy:rising:aimed-other": 23,
+        "fall:enemy": 53,
+        "fall:none": 53,
+        "enemy:rising:not-aiming": 9,
+        "fall:spring": 43,
+        "fall:pickup": 3,
+        "enemy:rising:aimed-it": 21,
+        "enemy:falling:not-aiming": 1
+      }
+    }
+  },
+  "daily": {
+    "choices": {
+      "first60s": {
+        "jumps": 142575,
+        "optionsPerJump": 2.11,
+        "rewardReachable": 0.242,
+        "choiceRate": 0.113,
+        "choicesByReward": {
+          "spring": 3932,
+          "enemy": 10369,
+          "pickup": 1815
+        }
+      },
+      "later60to240s": {
+        "jumps": 238670,
+        "optionsPerJump": 1.26,
+        "rewardReachable": 0.164,
+        "choiceRate": 0.076,
+        "choicesByReward": {
+          "enemy": 12612,
+          "pickup": 1178,
+          "spring": 4295
+        }
+      },
+      "alt0to300m": {
+        "jumps": 59841,
+        "optionsPerJump": 2.82,
+        "rewardReachable": 0.135,
+        "choiceRate": 0.092,
+        "choicesByReward": {
+          "spring": 3901,
+          "pickup": 672,
+          "enemy": 955
+        }
+      },
+      "alt300to1000m": {
+        "jumps": 116000,
+        "optionsPerJump": 1.59,
+        "rewardReachable": 0.228,
+        "choiceRate": 0.129,
+        "choicesByReward": {
+          "spring": 3681,
+          "enemy": 10094,
+          "pickup": 1216
+        }
+      },
+      "alt1000mUp": {
+        "jumps": 205404,
+        "optionsPerJump": 1.21,
+        "rewardReachable": 0.19,
+        "choiceRate": 0.067,
+        "choicesByReward": {
+          "enemy": 11932,
+          "pickup": 1105,
+          "spring": 645
+        }
+      }
+    },
+    "safe": {
+      "runs": 2000,
+      "deathRate60": 0.182,
+      "deathRate240": 0.496,
+      "firstLandingFail": 0,
+      "m60": 1253.2,
+      "medianFinal": 1596,
+      "m180": 1939.3,
+      "secondsTo300m": 25.2,
+      "stompsPerRun": 2.5,
+      "springsPerRun": 4.6,
+      "causes": {
+        "fall:none": 44,
+        "fall:moving": 268,
+        "fall:static": 146,
+        "enemy:rising:not-aiming": 141,
+        "fall:phantom": 289,
+        "fall:crumbling": 48,
+        "fall:enemy": 17,
+        "enemy:rising:aimed-it": 15,
+        "fall:spring": 10,
+        "enemy:rising:aimed-other": 11,
+        "enemy:falling:not-aiming": 3
+      }
+    },
+    "greedy": {
+      "runs": 2000,
+      "deathRate60": 0.162,
+      "deathRate240": 0.456,
+      "firstLandingFail": 0,
+      "m60": 1397.3,
+      "medianFinal": 1946,
+      "m180": 2289.7,
+      "secondsTo300m": 23.3,
+      "stompsPerRun": 10.2,
+      "springsPerRun": 7.2,
+      "causes": {
+        "fall:moving": 204,
+        "fall:crumbling": 57,
+        "fall:spring": 14,
+        "enemy:rising:aimed-other": 76,
+        "fall:static": 134,
+        "fall:phantom": 258,
+        "enemy:rising:aimed-it": 65,
+        "fall:none": 43,
+        "fall:enemy": 38,
+        "enemy:rising:not-aiming": 20,
+        "enemy:falling:not-aiming": 2
+      }
+    },
+    "skilled": {
+      "runs": 2000,
+      "deathRate60": 0.102,
+      "deathRate240": 0.35,
+      "firstLandingFail": 0,
+      "m60": 1483,
+      "medianFinal": 3092,
+      "m180": 3039.8,
+      "secondsTo300m": 25.5,
+      "stompsPerRun": 16,
+      "springsPerRun": 10.2,
+      "causes": {
+        "enemy:rising:aimed-other": 99,
+        "fall:phantom": 195,
+        "fall:spring": 4,
+        "fall:static": 78,
+        "enemy:rising:aimed-it": 94,
+        "fall:moving": 129,
+        "fall:crumbling": 36,
+        "enemy:rising:not-aiming": 30,
+        "fall:none": 24,
+        "fall:enemy": 10,
+        "enemy:falling:not-aiming": 2
+      }
+    },
+    "noisy": {
+      "runs": 2000,
+      "deathRate60": 0.302,
+      "deathRate240": 0.447,
+      "firstLandingFail": 0.001,
+      "m60": 1056.5,
+      "medianFinal": 1079,
+      "m180": 1180.6,
+      "secondsTo300m": 21.8,
+      "stompsPerRun": 3.5,
+      "springsPerRun": 3.5,
+      "causes": {
+        "fall:crumbling": 68,
+        "enemy:rising:aimed-other": 34,
+        "fall:phantom": 262,
+        "fall:static": 165,
+        "fall:moving": 180,
+        "fall:spring": 30,
+        "fall:enemy": 63,
+        "fall:none": 47,
+        "enemy:rising:aimed-it": 23,
+        "enemy:rising:not-aiming": 13,
+        "fall:pickup": 7,
+        "enemy:falling:not-aiming": 1
+      }
+    }
+  }
+}
