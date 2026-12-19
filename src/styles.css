@@ -8,7 +8,10 @@ html, body { height: 100%; background: #0b1220; overscroll-behavior: none; }
 }
 #game { display: block; background: #0b1220; }
 #ui {
-  position: absolute; inset: 0;
+  /* same width as the canvas (see renderer resize): wide screens letterbox the game, and the
+     HUD buttons must stay on the sky instead of the dark side bars */
+  position: absolute; inset: 0; margin: 0 auto;
+  max-width: calc(100vh * 9 / 16); max-width: calc(100dvh * 9 / 16);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 14px; pointer-events: none;
   color: #f2f6ff; font-family: system-ui, -apple-system, sans-serif; text-align: center;
@@ -22,14 +25,15 @@ html, body { height: 100%; background: #0b1220; overscroll-behavior: none; }
 }
 #ui .panel { display: flex; align-items: center; justify-content: center; }
 
-/* Sky Poster: the menu + game-over card, semi-transparent over the live sky scene. */
+/* Sky Poster: the menu + game-over card over the live sky scene. Opaque enough that platforms
+   behind it never read as bars inside the buttons. */
 .poster {
   pointer-events: auto;
   display: flex; flex-direction: column; align-items: center; gap: 14px;
   width: min(360px, 86vw); padding: 24px 22px 20px;
-  background: rgba(18, 26, 44, 0.78); border: 1px solid #22304d; border-radius: 22px;
+  background: rgba(18, 26, 44, 0.9); border: 1px solid #22304d; border-radius: 22px;
   box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 }
 .poster.over { gap: 12px; }
 @keyframes poster-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
@@ -43,8 +47,15 @@ html, body { height: 100%; background: #0b1220; overscroll-behavior: none; }
 .mascot-hop { transform-box: fill-box; transform-origin: center; animation: mascot-hop 1.15s ease-in-out infinite; }
 .mascot-eyes { transform-box: fill-box; transform-origin: center; animation: mascot-blink 3.6s infinite; }
 .mascot-shadow { transform-box: fill-box; transform-origin: center; animation: mascot-shadow 1.15s ease-in-out infinite; }
-@keyframes mascot-hop { 0%, 100% { transform: translateY(3px); } 50% { transform: translateY(-7px); } }
-@keyframes mascot-shadow { 0%, 100% { transform: scaleX(1); opacity: 0.22; } 50% { transform: scaleX(0.7); opacity: 0.1; } }
+/* a bounce, not a float: decelerate up, accelerate down, turn sharply on the ground */
+@keyframes mascot-hop {
+  0%, 100% { transform: translateY(3px); animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+  50% { transform: translateY(-7px); animation-timing-function: cubic-bezier(0.55, 0.085, 0.68, 0.53); }
+}
+@keyframes mascot-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.22; animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+  50% { transform: scaleX(0.7); opacity: 0.1; animation-timing-function: cubic-bezier(0.55, 0.085, 0.68, 0.53); }
+}
 @keyframes mascot-blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.12); } }
 .poster-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 2px; }
 .poster-actions button { width: 100%; }
