@@ -17,7 +17,7 @@
       }
       body {
         min-height: 100%;
-        padding: 32px 20px 64px;
+        padding: calc(32px + env(safe-area-inset-top)) 20px calc(64px + env(safe-area-inset-bottom));
         display: flex;
         justify-content: center;
       }
@@ -36,6 +36,8 @@
         margin-bottom: 16px;
       }
       .badge svg { display: block; }
+      /* In-app links jump to #en, #silme and #deletion. Keep the target clear of the status bar. */
+      [id] { scroll-margin-top: calc(16px + env(safe-area-inset-top)); }
       h1 {
         font-size: 1.5rem;
         margin: 0 0 4px;
