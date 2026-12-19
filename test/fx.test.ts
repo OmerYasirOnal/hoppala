@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { particleAt, shakeEnvelope, shakeOffset, easeOutPulse, platformPalette, type Particle } from '../src/render/fx';
+import { particleAt, shakeEnvelope, shakeOffset, easeOutPulse, platformPalette, ballScale, landingFoot, LAND_SQUASH, type Particle } from '../src/render/fx';
 
 const P = (over: Partial<Particle> = {}): Particle => ({
   x0: 100, y0: 200, vx: 50, vy: -80, spawnTime: 1, life: 0.5, size: 3, color: '#fff', gravity: 600, ...over,
@@ -75,5 +75,31 @@ describe('platformPalette', () => {
   });
   it('tints toward the zone and differs by kind', () => {
     expect(platformPalette([120, 200, 140], 'moving')).not.toEqual(platformPalette([120, 200, 140], 'crumbling'));
+  });
+});
+
+describe('landing squash', () => {
+  it('stretches along the motion and flattens on the landing pulse', () => {
+    const rising = ballScale(-1050, 0);
+    expect(rising.sy).toBeGreaterThan(1);
+    expect(rising.sx).toBeLessThan(1);
+    const falling = ballScale(1050, 0);
+    expect(falling.sy).toBeGreaterThan(1); // falling stretches too, so the impact squash reads
+    expect(falling.sy).toBeLessThan(rising.sy);
+    const impact = ballScale(-1050, 1);
+    expect(impact.sy).toBeLessThan(1);
+    expect(impact.sx).toBeGreaterThan(1);
+  });
+
+  it('draws the feet on the platform at the landing and releases them as the pulse fades', () => {
+    expect(landingFoot(500, 520, 1)).toBe(520);
+    expect(landingFoot(500, 520, 0)).toBe(500);
+    expect(landingFoot(500, 520, 0.5)).toBe(510);
+    expect(landingFoot(500, null, 1)).toBe(500);
+  });
+
+  it('keeps the squash short enough to end near the platform', () => {
+    expect(easeOutPulse(LAND_SQUASH, LAND_SQUASH)).toBe(0);
+    expect(LAND_SQUASH).toBeLessThanOrEqual(0.12);
   });
 });

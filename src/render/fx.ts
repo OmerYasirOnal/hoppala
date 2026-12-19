@@ -42,6 +42,28 @@ export function shakeOffset(amp: number, age: number): { dx: number; dy: number 
 }
 
 /** Ease-out pulse (1 → 0 across `window`) for the land squash. */
+/** How long the landing squash lasts. Short, so the ball is flat only while it is near the platform. */
+export const LAND_SQUASH = 0.1;
+
+/**
+ * Ball squash/stretch: stretched along its motion (gentler while falling, so the impact reads),
+ * flattened by the landing `pulse` (0..1). Scale factors for the x and y radii.
+ */
+export function ballScale(vy: number, pulse: number): { sx: number; sy: number } {
+  const base = Math.min(0.16, Math.abs(vy) / 6500);
+  const stretch = vy < 0 ? base : base * 0.6;
+  return { sx: 1 - stretch * 0.7 + pulse * 0.35, sy: 1 + stretch - pulse * 0.4 };
+}
+
+/**
+ * Drawn foot height around a landing. The sim bounces on the step it lands, so plain interpolation
+ * never shows the ball touching the platform. While the squash pulse runs, pull the drawn foot back
+ * to the landing height, then release it to the real position as the pulse fades.
+ */
+export function landingFoot(foot: number, landFoot: number | null, pulse: number): number {
+  return landFoot === null ? foot : foot + (landFoot - foot) * pulse;
+}
+
 export function easeOutPulse(age: number, window = 0.18): number {
   if (age < 0 || age >= window) return 0;
   const k = 1 - age / window;

@@ -1,7 +1,7 @@
 import { TUNING, type Platform, type World } from '../game/types';
 import { phantomVisible } from '../game/sim';
 import { ZONES, zoneIndexAt, zoneProgress } from '../game/zones';
-import { particleAt, easeOutPulse, platformPalette, shakeOffset, type Particle } from './fx';
+import { particleAt, easeOutPulse, platformPalette, shakeOffset, ballScale, landingFoot, LAND_SQUASH, type Particle } from './fx';
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -44,6 +44,7 @@ export function createRenderer(canvas: HTMLCanvasElement): {
   const MAX_PARTICLES = 120;
   let prevPlayerVy = 0;
   let landPulseTime = -1;
+  let landFoot: number | null = null; // foot height of the last landing, when the renderer saw its step
   // crumbling slabs that just broke: a renderer-owned drop-fade, fed by the 'break' event
   // (the sim removes the platform the same step, so it can't come from world.platforms).
   const crumbles: { x: number; y: number; w: number; spawnTime: number }[] = [];
@@ -182,19 +183,19 @@ export function createRenderer(canvas: HTMLCanvasElement): {
     ctx.globalAlpha = 1;
   }
 
-  function drawPlayer(world: World, camY: number, px: number, py: number, time: number): void {
+  function drawPlayer(world: World, camY: number, px: number, py: number, time: number, renderTime: number): void {
     const r = TUNING.playerR;
-    const y = py - camY;
     const vy = world.player.vy;
-    const base = Math.min(0.16, Math.abs(vy) / 6500);
-    // directional squash/stretch: tall while rising, squat while falling
-    let sx = vy < 0 ? 1 - base * 0.7 : 1 + base * 0.6;
-    let sy = vy < 0 ? 1 + base : 1 - base * 0.6;
-    // land splat overlaid briefly after a bounce
-    const pulse = landPulseTime >= 0 ? easeOutPulse(time - landPulseTime) : 0;
-    sx += pulse * 0.35;
-    sy -= pulse * 0.3;
+    // landing squash, timed on the interpolated clock so it starts on the frame that reaches the platform
+    const pulse = landPulseTime >= 0 ? easeOutPulse(renderTime - landPulseTime, LAND_SQUASH) : 0;
+    const { sx, sy } = ballScale(vy, pulse);
+    // scale from the feet, so the squashed ball sits on the platform instead of shrinking off it
+    const foot = landingFoot(py + r, landFoot, pulse);
+    const y = foot - r * sy - camY;
     const blinking = time % 3.5 < 0.12;
+    // revive grace after the boost: a soft shimmer says enemies can't hurt yet
+    const grace = world.player.graceT > 0 && world.player.boostT === 0;
+    ctx.globalAlpha = grace ? 0.65 + 0.35 * Math.cos(renderTime * 25) : 1;
     for (const ox of [0, -TUNING.viewWidth, TUNING.viewWidth]) {
       const x = px + ox;
       if (x < -r || x > TUNING.viewWidth + r) continue;
@@ -220,6 +221,7 @@ export function createRenderer(canvas: HTMLCanvasElement): {
         ctx.fill();
       }
     }
+    ctx.globalAlpha = 1;
   }
 
   function draw(world: World, alpha = 1): void {
@@ -333,10 +335,18 @@ export function createRenderer(canvas: HTMLCanvasElement): {
     const dx = ((rawDx + w * 1.5) % w) - w / 2;
     const px = (((world.player.prevX + dx * alpha) % w) + w) % w;
     const py = world.player.prevY + (world.player.y - world.player.prevY) * alpha;
-    // a +→− vy flip means the ball just bounced up: trigger the land splat
-    if (prevPlayerVy > 0 && world.player.vy < 0) landPulseTime = world.time;
+    // a landing step: remember where the feet touched, so the splat is drawn on the platform
+    const landedNow = world.events.some((e) => e === 'bounce' || e === 'spring' || e === 'break' || e === 'stomp');
+    if (landedNow && landPulseTime !== world.time) {
+      landPulseTime = world.time;
+      landFoot = world.player.y + TUNING.playerR;
+    } else if (prevPlayerVy > 0 && world.player.vy < 0 && landPulseTime !== world.time) {
+      // the landing step was skipped by a multi-step frame: splat without pinning
+      landPulseTime = world.time;
+      landFoot = null;
+    }
     prevPlayerVy = world.player.vy;
-    drawPlayer(world, camY, px, py, world.time);
+    drawPlayer(world, camY, px, py, world.time, world.time - (1 - alpha) * TUNING.dt);
 
     if (world.player.boostT > 0) {
       ctx.fillStyle = 'rgba(255, 159, 67, 0.85)';
