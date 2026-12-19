@@ -93,10 +93,17 @@ export async function showRewardedAd(): Promise<boolean> {
     };
 
     // Safety net: never leave the caller hanging even if no terminal event ever arrives.
-    timer = setTimeout(() => settle(rewarded), 60_000);
+    // Once the ad is on screen Dismissed follows, so allow for long ads and end cards
+    // instead of ending the revive while the player is still watching.
+    const arm = (ms: number): void => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => settle(rewarded), ms);
+    };
+    arm(60_000);
 
     void (async () => {
       try {
+        subs.push(await AdMob.addListener(RewardAdPluginEvents.Showed, () => arm(10 * 60_000)));
         subs.push(await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => { rewarded = true; }));
         subs.push(await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => settle(rewarded)));
         subs.push(await AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => settle(false)));
