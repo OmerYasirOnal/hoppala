@@ -38,6 +38,18 @@
   pointer events, not real touches: run, fall, game over, retry. Kept as is: eased opening
   (idle play reaches 70 m), screen-edge wrap with no hint, side springs, rare combos.
   Not verified: revive on native (needs ads), real players, a real device.
+- 2026-12-19 TestFlight upload: 1.11.0 (7) from `7507097` (clean tree), bundle
+  `com.omeryasironal.hoppala`, ASC app 6786738365. Build 7 was unused (previous upload 1.11.0 (6)).
+  Checks: 138 tests, TypeScript, 19.9 KB gzip core, iOS payload identical to `dist`. Signed
+  Release archive, App Store export with the existing Apple Distribution certificate (Xcode created
+  the managed store profile, no new certificate), `altool` validate and upload with the local ASC
+  API key. Apple processing VALID; internal IN_BETA_TESTING, external READY_FOR_BETA_SUBMISSION,
+  not submitted. Auto-notify is on, so existing internal testers can see it. No invites.
+  Differs from production 1.10.0: ads off (`VITE_AD_MODE` unset, AdMob calls compiled out) and
+  Firebase not configured (no rankings or cloud saves). pnpm 10 is not installed locally and the
+  pnpm 11 on PATH wants to purge node_modules, so scripts ran from `node_modules/.bin`.
+  Before release: decide on Firebase and ads, then build 8 if either changes; device QA
+  (touch, audio, revive and resume, first-run guide, Game Center); the "Before release" list below.
 - JS Eval error at iOS launch: benign. Since the scene lifecycle (`ad85889`), Capacitor
   fires `resume` on cold launch before the page loads. Nothing listens to it. No fix.
 - Next step after approval: push for a draft PR and CI. Obtain separate authorization
