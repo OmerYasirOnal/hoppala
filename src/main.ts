@@ -298,9 +298,15 @@ void goOnline();
 window.addEventListener('online', () => void goOnline()); // retry auth if needed, then flush queued scores
 
 /** Ad → revive → resume the same run. Guarded against a stale game-over generation. */
+// Free CPU/battery in the background, and stay quiet under an ad: Android keeps the page visible there.
+function syncMusic(): void {
+  music.setSuspended(document.hidden || (isNative && reviving));
+}
+
 async function doRevive(gen: number): Promise<void> {
   if (gen !== overGen || playing || reviving) return; // stale, resumed, or an ad is already in flight
   reviving = true;
+  syncMusic();
   try {
     const rewarded = !isNative || await bridge.showRewardedAd?.();
     if (!rewarded && gen === overGen && !playing) {
@@ -316,6 +322,7 @@ async function doRevive(gen: number): Promise<void> {
     ui.showHud();
   } finally {
     reviving = false;
+    syncMusic();
   }
 }
 
@@ -400,7 +407,7 @@ const loop = createLoop({
 loop.start();
 
 document.addEventListener('visibilitychange', () => {
-  music.setSuspended(document.hidden); // free CPU/battery — the always-on pad shouldn't run in the background
+  syncMusic();
   if (document.hidden) loop.stop();
   else {
     if (!paused) loop.start();

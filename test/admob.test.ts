@@ -86,4 +86,22 @@ describe('native ad safety', () => {
       vi.useRealTimers();
     }
   });
+
+  it.each(['dismissed', 'failedToShow'])('gives no reward when the ad ends with %s', async (end) => {
+    const ads = await import('../src/platform/admob');
+    const on: Record<string, () => void> = {};
+    sdk.addListener.mockImplementation(async (event: string, fn: () => void) => {
+      on[event] = fn;
+      return { remove: async () => {} };
+    });
+    sdk.showRewardVideoAd.mockReturnValue(new Promise(() => {}));
+    sdk.requestConsentInfo.mockResolvedValue({ status: 'NOT_REQUIRED', canRequestAds: true });
+    await ads.initAdMob();
+    ads.preloadRewardedAd();
+    await vi.waitFor(() => expect(ads.isRewardedAdReady()).toBe(true));
+    const shown = ads.showRewardedAd();
+    await vi.waitFor(() => expect(sdk.showRewardVideoAd).toHaveBeenCalled());
+    on[end]!();
+    expect(await shown).toBe(false);
+  });
 });
