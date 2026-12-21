@@ -97,6 +97,7 @@ let runId: RunIdentity | null = null;
 let runDay = ''; // date key at play start: a run past midnight still counts for the day it began
 /** Baseline this run's in-progress record blip and game-over isRecord are compared against. */
 let runBestBaseline = 0;
+let banked = 0; // this run's score already written to the save (pause, background, end)
 
 const dailyBestFor = (key: string): number => {
   const save = loadSave();
@@ -114,9 +115,31 @@ function recordLines(): RecordLine[] {
 
 const meters = () => metersOf(world);
 
+/** Write the running score to the save, so a run that never reaches its game-over still counts. */
+function bankScore(): void {
+  banked = meters();
+  if (mode === 'daily') {
+    if (runId && banked > runBestBaseline) saveDailyBest(runId.key, banked);
+    return;
+  }
+  saveTodayBest(runDay, banked);
+  if (banked > best) {
+    best = banked;
+    saveBest(best);
+  }
+}
+
+/** The run is over, by death or by leaving it: save the score and send it to the leaderboards. */
+function settleRun(): void {
+  bankScore();
+  bridge.submitScore(banked, mode, runId?.day);
+  online.submit(boardForRun(mode, runId?.key), banked);
+  if (mode === 'free' && banked > runBestBaseline) online.pushBest(banked);
+}
+
 function shareText(score: number): string {
   return mode === 'daily' && runId
-    ? `Hoppala #${runId.day} — ${score} m! https://hoppala.vercel.app`
+    ? `Hoppala #${runId.day}: ${score} m! https://hoppala.vercel.app`
     : `Hoppala 🟡 ${score} m! https://hoppala.vercel.app`;
 }
 
@@ -197,6 +220,7 @@ const ui = createUI(uiRoot, {
     drag.reset(TUNING.viewWidth / 2);
     landed = false;
     recordCelebrated = false;
+    banked = 0;
     revivesUsed = 0;
     runNewZone = false;
     saveReview(recordGame(loadReview()));
@@ -251,20 +275,24 @@ const ui = createUI(uiRoot, {
       onClose: () => {},
     });
   },
-  onPause() {
-    if (!playing || paused) return;
-    paused = true;
-    loop.stop();
-    ui.showPause({
-      onResume: () => {
-        paused = false;
-        loop.start();
-      },
-      onMainMenu: goToMenu,
-    });
-  },
+  onPause: pauseRun,
   onMainMenu: goToMenu, // from game-over
 });
+
+/** Pause button, and the app going to the background: a player coming back must not land mid-fall. */
+function pauseRun(): void {
+  if (!playing || paused) return;
+  paused = true;
+  loop.stop();
+  bankScore();
+  ui.showPause({
+    onResume: () => {
+      paused = false;
+      loop.start();
+    },
+    onMainMenu: goToMenu,
+  });
+}
 
 /**
  * Return to the main menu from a pause or game-over. Bumps overGen so any pending game-over-generation
@@ -272,6 +300,7 @@ const ui = createUI(uiRoot, {
  * bail out instead of re-popping the game-over poster over the freshly-opened menu.
  */
 function goToMenu(): void {
+  if (playing) settleRun(); // left mid-run
   paused = false;
   playing = false;
   overGen++;
@@ -312,8 +341,9 @@ async function goOnline(): Promise<void> {
   const raised = synced.best > best;
   best = Math.max(best, synced.best);
   maxZone = Math.max(maxZone, synced.maxZone ?? 0);
-  // a run in progress is judged against the synced record, not the one it started with
-  if (playing) runBestBaseline = Math.max(runBestBaseline, runId ? dailyBestFor(runId.key) : best);
+  // a run in progress is judged against the synced record, not the one it started with (nor its own banked score)
+  const known = runId ? dailyBestFor(runId.key) : best;
+  if (playing && known > banked) runBestBaseline = Math.max(runBestBaseline, known);
   if (raised && ui.screen() === 'menu') openMenu();
   // Only refresh the menu's rank line while the menu is actually showing — never swap the menu in over an
   // in-progress run or the game-over poster.
@@ -337,9 +367,10 @@ async function doRevive(gen: number): Promise<void> {
   reviving = true;
   syncMusic();
   try {
-    const rewarded = !isNative || await bridge.showRewardedAd?.();
+    const ad = isNative ? await bridge.showRewardedAd?.() : 'rewarded';
+    const rewarded = ad === 'rewarded';
     if (!rewarded && gen === overGen && !playing) {
-      ui.toast(t.adUnavailable);
+      if (ad !== 'dismissed') ui.toast(t.adUnavailable); // closing the ad early is a choice, not a fault
       uiRoot.querySelector('#revive')?.remove();
     }
     if (!rewarded || gen !== overGen || playing) return;
@@ -439,16 +470,7 @@ const loop = createLoop({
       const gen = ++overGen;
       sfx.play('gameover');
       const isRecord = m > runBestBaseline;
-      if (mode === 'free' && isRecord) {
-        best = m;
-        saveBest(best);
-      }
-      if (mode === 'free') saveTodayBest(runDay, m);
-      if (mode === 'daily' && runId && isRecord) saveDailyBest(runId.key, m);
-      bridge.submitScore(m, mode, runId?.day);
-      const board = boardForRun(mode, runId?.key);
-      online.submit(board, m);
-      if (mode === 'free' && isRecord) online.pushBest(m);
+      settleRun();
       const showOver = (): void => {
         if (gen !== overGen || playing) return; // left for the menu meanwhile
         const daily = mode === 'daily' && runId ? { day: runId.day, best: Math.max(runBestBaseline, m) } : undefined;
@@ -458,7 +480,7 @@ const loop = createLoop({
           offer ? () => void doRevive(gen) : null, isNative, nextGoal(m, runBestBaseline));
         maybeRequestReview(gen, isHappyMoment(isRecord, runBestBaseline, runNewZone));
         if (online.enabled() && online.name()) {
-          void online.myRank(board, m).then((r) => {
+          void online.myRank(boardForRun(mode, runId?.key), m).then((r) => {
             if (gen !== overGen || playing || !r) return;
             ui.setRank(formatRank(r, uiLang));
           });
@@ -476,7 +498,10 @@ loop.start();
 
 document.addEventListener('visibilitychange', () => {
   syncMusic();
-  if (document.hidden) loop.stop();
+  if (document.hidden) {
+    pauseRun();
+    loop.stop();
+  }
   else {
     if (!paused) loop.start();
     if (ui.screen() === 'menu' && menuDay !== dayNumber(new Date())) openMenu(); // left open past midnight

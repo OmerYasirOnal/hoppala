@@ -1,5 +1,6 @@
 import type { PluginListenerHandle } from '@capacitor/core';
 import { AdMob, AdmobConsentStatus, MaxAdContentRating, RewardAdPluginEvents, type AdOptions } from '@capacitor-community/admob';
+import type { AdResult } from './bridge';
 import { ADS_ENABLED, REWARDED_AD_UNIT_ID, TESTING } from './admob-config';
 
 const AD_OPTS: AdOptions = { adId: REWARDED_AD_UNIT_ID, isTesting: TESTING, npa: true };
@@ -63,27 +64,27 @@ export async function initAdMob(changePreferences = false): Promise<boolean> {
 }
 
 /**
- * Show a rewarded ad and resolve `true` ONLY when the user earns the reward, `false` on decline
- * or any failure. Guaranteed to resolve (never hangs the caller).
+ * Show a rewarded ad: 'rewarded' ONLY when the user earns the reward, 'dismissed' when they closed it
+ * early, 'unavailable' on any failure. Guaranteed to resolve (never hangs the caller).
  *
  * IMPORTANT: the native plugin's showRewardVideoAd() only RESOLVES when a reward is earned and only
  * REJECTS when no ad is loaded — on a plain dismiss (the common case) it never settles. So we derive
  * the result from the terminal EVENTS (Rewarded / Dismissed / FailedToShow), never from awaiting the
  * show call, plus a safety timeout so the caller can never hang.
  */
-export async function showRewardedAd(): Promise<boolean> {
-  if (!isRewardedAdReady() || busy) return false;
+export async function showRewardedAd(): Promise<AdResult> {
+  if (!isRewardedAdReady() || busy) return 'unavailable';
   const request = generation;
   loadedAt = 0;
   busy = true;
 
-  return new Promise<boolean>((resolve) => {
+  return new Promise<AdResult>((resolve) => {
     let rewarded = false;
     let settled = false;
     const subs: PluginListenerHandle[] = [];
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const settle = (result: boolean): void => {
+    const settle = (result: AdResult): void => {
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
@@ -97,7 +98,7 @@ export async function showRewardedAd(): Promise<boolean> {
     // instead of ending the revive while the player is still watching.
     const arm = (ms: number): void => {
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => settle(rewarded), ms);
+      timer = setTimeout(() => settle(rewarded ? 'rewarded' : 'unavailable'), ms);
     };
     arm(60_000);
 
@@ -105,12 +106,12 @@ export async function showRewardedAd(): Promise<boolean> {
       try {
         subs.push(await AdMob.addListener(RewardAdPluginEvents.Showed, () => arm(10 * 60_000)));
         subs.push(await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => { rewarded = true; }));
-        subs.push(await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => settle(rewarded)));
-        subs.push(await AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => settle(false)));
-        if (settled || !allowed || request !== generation) return settle(false);
-        await AdMob.showRewardVideoAd().catch(() => settle(false)); // rejects only when no ad is loaded
+        subs.push(await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => settle(rewarded ? 'rewarded' : 'dismissed')));
+        subs.push(await AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => settle('unavailable')));
+        if (settled || !allowed || request !== generation) return settle('unavailable');
+        await AdMob.showRewardVideoAd().catch(() => settle('unavailable')); // rejects only when no ad is loaded
       } catch {
-        settle(false); // addListener or show setup failed — resolve gracefully, never throw
+        settle('unavailable'); // addListener or show setup failed — resolve gracefully, never throw
       }
     })();
   });

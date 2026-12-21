@@ -2,14 +2,17 @@ import type { SimEvent } from '../game/types';
 
 export type GameMode = 'free' | 'daily';
 
+/** 'dismissed': the player closed the ad before the reward. 'unavailable': there was no ad to watch. */
+export type AdResult = 'rewarded' | 'dismissed' | 'unavailable';
+
 /** Seam for sub-project B (Capacitor): haptics + Game Center attach here. */
 export interface PlatformBridge {
   onEvent(event: SimEvent | 'record'): void;
   submitScore(score: number, mode: GameMode, day?: number): void;
   /** Open the platform's own leaderboards (Game Center). Resolves false when the player is not signed in. Absent elsewhere. */
   showLeaderboard?(): Promise<boolean>;
-  /** Native rewarded ad (AdMob). Resolves true when a reward is earned. Native only. */
-  showRewardedAd?(): Promise<boolean>;
+  /** Native rewarded ad (AdMob). Native only. */
+  showRewardedAd?(): Promise<AdResult>;
   /** Whether a native rewarded ad is preloaded and ready to show instantly. Absent on web. */
   isRewardedAdReady?(): boolean;
   /** Ask the native layer to (re)preload a rewarded ad in the background. Absent on web. */

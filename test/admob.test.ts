@@ -36,7 +36,7 @@ describe('native ad safety', () => {
     for (let i = 0; i < 2; i++) {
       expect(await ads.initAdMob()).toBe(false);
       ads.preloadRewardedAd();
-      expect(await ads.showRewardedAd()).toBe(false);
+      expect(await ads.showRewardedAd()).toBe('unavailable');
     }
     expect(sdk.initialize).not.toHaveBeenCalled();
     expect(sdk.prepareRewardVideoAd).not.toHaveBeenCalled();
@@ -54,7 +54,7 @@ describe('native ad safety', () => {
     expect(sdk.prepareRewardVideoAd).toHaveBeenCalledWith(expect.objectContaining({ npa: true }));
     expect(await ads.initAdMob(true)).toBe(false);
     expect(ads.isRewardedAdReady()).toBe(false);
-    expect(await ads.showRewardedAd()).toBe(false);
+    expect(await ads.showRewardedAd()).toBe('unavailable');
   });
 
   it('keeps the reward of an ad that stays on screen past a minute', async () => {
@@ -72,7 +72,7 @@ describe('native ad safety', () => {
 
     vi.useFakeTimers();
     try {
-      let result: boolean | undefined;
+      let result: string | undefined;
       void ads.showRewardedAd().then((r) => { result = r; });
       await vi.waitFor(() => expect(sdk.showRewardVideoAd).toHaveBeenCalled());
       on.showed!();
@@ -81,13 +81,13 @@ describe('native ad safety', () => {
       on.rewarded!();
       on.dismissed!();
       await vi.advanceTimersByTimeAsync(0);
-      expect(result).toBe(true);
+      expect(result).toBe('rewarded');
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it.each(['dismissed', 'failedToShow'])('gives no reward when the ad ends with %s', async (end) => {
+  it.each([['dismissed', 'dismissed'], ['failedToShow', 'unavailable']])('gives no reward when the ad ends with %s', async (end, result) => {
     const ads = await import('../src/platform/admob');
     const on: Record<string, () => void> = {};
     sdk.addListener.mockImplementation(async (event: string, fn: () => void) => {
@@ -102,6 +102,6 @@ describe('native ad safety', () => {
     const shown = ads.showRewardedAd();
     await vi.waitFor(() => expect(sdk.showRewardVideoAd).toHaveBeenCalled());
     on[end]!();
-    expect(await shown).toBe(false);
+    expect(await shown).toBe(result);
   });
 });
