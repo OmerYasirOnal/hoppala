@@ -41,6 +41,9 @@ describe('storage', () => {
     });
     expect(loadSave()).toEqual({ best: 0, muted: false });
     expect(() => saveBest(5)).not.toThrow();
+    expect(loadSave().best).toBe(5); // kept for the session even though nothing persists
+    resetSave();
+    expect(loadSave().best).toBe(0);
   });
 
   it('roundtrips dailyBest additively and tolerates legacy saves', () => {
@@ -54,6 +57,38 @@ describe('storage', () => {
   it('drops a malformed dailyBest instead of crashing', () => {
     mockLocalStorage({ 'hoppala:v1': JSON.stringify({ best: 1, muted: false, dailyBest: 'nope' }) });
     expect(loadSave()).toEqual({ best: 1, muted: false });
+  });
+});
+
+describe('storage guards', () => {
+  beforeEach(() => vi.unstubAllGlobals());
+
+  it('drops or clamps out-of-range values from a damaged save', () => {
+    mockLocalStorage({ 'hoppala:v1': '{"best":1e999,"muted":false,"sensitivity":0,"maxZone":99,"dailyBest":{"key":"2026-07-02","score":-4}}' });
+    expect(loadSave()).toEqual({ best: 0, muted: false, sensitivity: 0.5, maxZone: 7 });
+    mockLocalStorage({ 'hoppala:v1': '{"best":12.7,"muted":false,"sensitivity":9,"maxZone":2.5}' });
+    expect(loadSave()).toEqual({ best: 12, muted: false, sensitivity: 2, maxZone: 2 });
+  });
+
+  it('keeps the session save when the storage quota is full', () => {
+    const store = mockLocalStorage({ 'hoppala:v1': JSON.stringify({ best: 7, muted: false }) });
+    const setItem = localStorage.setItem;
+    localStorage.setItem = () => { throw new Error('quota'); };
+    saveDailyBest('2026-07-02', 50);
+    expect(loadSave().dailyBest).toEqual({ key: '2026-07-02', score: 50 });
+    localStorage.setItem = setItem;
+    saveMuted(true); // storage works again: everything from the session lands
+    expect(JSON.parse(store['hoppala:v1']!)).toMatchObject({ best: 7, muted: true, dailyBest: { score: 50 } });
+  });
+
+  it('never lowers a best that the cloud sync raised in the meantime', () => {
+    mockLocalStorage({ 'hoppala:v1': JSON.stringify({ best: 500, muted: false, maxZone: 4, dailyBest: { key: '2026-07-02', score: 90 } }) });
+    saveBest(100);
+    saveMaxZone(1);
+    saveDailyBest('2026-07-02', 40);
+    expect(loadSave()).toMatchObject({ best: 500, maxZone: 4, dailyBest: { key: '2026-07-02', score: 90 } });
+    saveDailyBest('2026-07-03', 10);
+    expect(loadSave().dailyBest).toEqual({ key: '2026-07-03', score: 10 });
   });
 });
 

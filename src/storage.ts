@@ -1,6 +1,10 @@
 import type { CloudSave } from './online/types';
+import { ZONES } from './game/zones';
 
 const KEY = 'hoppala:v1';
+
+/** The session's save while localStorage rejects writes (private mode, full quota). */
+let unsaved: string | null = null;
 
 export interface Save {
   best: number;
@@ -16,23 +20,33 @@ export interface Save {
   updatedAt?: number;
 }
 
+/** A usable whole number from a possibly damaged save; undefined when there is none. */
+function count(v: unknown, max = Number.MAX_SAFE_INTEGER): number | undefined {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(max, Math.floor(v)) : undefined;
+}
+
 function read(): Save {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = unsaved ?? localStorage.getItem(KEY);
     if (!raw) return { best: 0, muted: false };
     const v = JSON.parse(raw) as Partial<Save>;
-    const save: Save = { best: typeof v.best === 'number' ? v.best : 0, muted: v.muted === true };
+    const save: Save = { best: count(v.best) ?? 0, muted: v.muted === true };
     const db = v.dailyBest;
-    if (db && typeof db === 'object' && typeof db.key === 'string' && typeof db.score === 'number') {
-      save.dailyBest = { key: db.key, score: db.score };
+    const dailyScore = db && typeof db === 'object' ? count(db.score) : undefined;
+    if (db && typeof db.key === 'string' && dailyScore !== undefined) {
+      save.dailyBest = { key: db.key, score: dailyScore };
     }
     if (typeof v.name === 'string') save.name = v.name;
     if (v.onboarded === true) save.onboarded = true;
     if (v.lang === 'tr' || v.lang === 'en' || v.lang === 'system') save.lang = v.lang;
     if (typeof v.haptics === 'boolean') save.haptics = v.haptics;
     if (typeof v.music === 'boolean') save.music = v.music;
-    if (typeof v.sensitivity === 'number') save.sensitivity = v.sensitivity;
-    if (typeof v.maxZone === 'number') save.maxZone = v.maxZone;
+    // the settings slider's range: 0 would freeze steering
+    if (typeof v.sensitivity === 'number' && Number.isFinite(v.sensitivity)) {
+      save.sensitivity = Math.min(2, Math.max(0.5, v.sensitivity));
+    }
+    const maxZone = count(v.maxZone, ZONES.length - 1);
+    if (maxZone !== undefined) save.maxZone = maxZone;
     if (typeof v.updatedAt === 'number') save.updatedAt = v.updatedAt;
     return save;
   } catch {
@@ -41,10 +55,12 @@ function read(): Save {
 }
 
 function write(save: Save): void {
+  const json = JSON.stringify(save);
   try {
-    localStorage.setItem(KEY, JSON.stringify(save));
+    localStorage.setItem(KEY, json);
+    unsaved = null;
   } catch {
-    /* private mode / quota — play on without persistence */
+    unsaved = json; // private mode / quota — play on, and retry with the next write
   }
 }
 
@@ -53,7 +69,8 @@ export function loadSave(): Save {
 }
 
 export function saveBest(best: number): void {
-  write({ ...read(), best });
+  const s = read();
+  write({ ...s, best: Math.max(best, s.best) }); // a cloud sync may have raised it mid-run
 }
 
 export function saveMuted(muted: boolean): void {
@@ -61,7 +78,9 @@ export function saveMuted(muted: boolean): void {
 }
 
 export function saveDailyBest(key: string, score: number): void {
-  write({ ...read(), dailyBest: { key, score } });
+  const s = read();
+  const prior = s.dailyBest?.key === key ? s.dailyBest.score : 0;
+  write({ ...s, dailyBest: { key, score: Math.max(score, prior) } });
 }
 
 export function saveName(name: string): void {
@@ -89,10 +108,12 @@ export function saveSensitivity(sensitivity: number): void {
 }
 
 export function saveMaxZone(maxZone: number): void {
-  write({ ...read(), maxZone });
+  const s = read();
+  write({ ...s, maxZone: Math.max(maxZone, s.maxZone ?? 0) });
 }
 
 export function resetSave(): void {
+  unsaved = null;
   try {
     localStorage.removeItem(KEY);
   } catch {
