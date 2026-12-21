@@ -49,8 +49,8 @@ export default defineConfig({
         name: 'Hoppala',
         short_name: 'Hoppala',
         description: 'Endless vertical jumper — drag to steer, climb the sky.',
-        theme_color: '#0b1220',
-        background_color: '#0b1220',
+        theme_color: '#46b2e2',
+        background_color: '#46b2e2',
         display: 'standalone',
         orientation: 'portrait',
         icons: [
