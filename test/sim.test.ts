@@ -58,6 +58,19 @@ describe('step physics', () => {
     expect(w.player.vy).toBeCloseTo(TUNING.bounceVy * TUNING.springMultiplier, 5);
   });
 
+  it('reports where a crumbling slab broke, not where the player stood', () => {
+    const w = world();
+    w.platforms = [plat({ kind: 'crumbling', x: 170, baseX: 170, w: 60, y: 0 })];
+    w.player.x = w.player.prevX = 200; // lands near the right edge
+    w.player.y = -TUNING.playerR - 1;
+    w.player.vy = 300;
+    step(w, 200, mulberry32(2));
+    expect(w.events).toContain('break');
+    expect(w.breakFx).toEqual([{ x: 170, y: 0, w: 60 }]);
+    step(w, 200, mulberry32(2));
+    expect(w.breakFx).toEqual([]);
+  });
+
   it('crumbling platforms break after one bounce and stop colliding', () => {
     const w = world();
     const c = plat({ kind: 'crumbling', y: 0 });

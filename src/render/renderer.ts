@@ -52,9 +52,12 @@ export function createRenderer(canvas: HTMLCanvasElement): {
   const SHAKE_MAX = 6; // world units — hard cap so it never disorients
   let shakeAmp = 0;
   let shakeStart = -1;
+  let lastDrawTime = 0;
 
   function resize(): void {
     const parent = canvas.parentElement!;
+    // a hidden page or frame has no size: 0/0 would turn the camera into NaN for good
+    if (parent.clientWidth === 0 || parent.clientHeight === 0) return;
     cssW = Math.min(parent.clientWidth, (parent.clientHeight * 9) / 16);
     cssH = parent.clientHeight;
     viewH = (TUNING.viewWidth * cssH) / cssW;
@@ -225,6 +228,14 @@ export function createRenderer(canvas: HTMLCanvasElement): {
   }
 
   function draw(world: World, alpha = 1): void {
+    // sim time restarts with each run: drop effects timed on the previous run's clock, or they
+    // would replay when the new run reaches the same second
+    if (world.time < lastDrawTime) {
+      shakeStart = -1;
+      landPulseTime = -1;
+      landFoot = null;
+    }
+    lastDrawTime = world.time;
     let sdx = 0;
     let sdy = 0;
     if (shakeStart >= 0) {

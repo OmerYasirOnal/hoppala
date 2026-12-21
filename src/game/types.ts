@@ -80,6 +80,12 @@ export interface StompFx {
   combo: number;
 }
 
+export interface BreakFx {
+  x: number;
+  y: number; // top edge of the slab
+  w: number;
+}
+
 export type SimEvent = 'bounce' | 'spring' | 'break' | 'boost' | 'stomp' | 'gameover';
 
 export interface World {
@@ -92,6 +98,7 @@ export interface World {
   stompBonus: number;
   comboEndsAt: number;
   stompFx: StompFx[];
+  breakFx: BreakFx[]; // crumbling slabs that broke during the last step
   cameraY: number; // world y of the viewport top
   prevCameraY: number;
   viewHeight: number;

@@ -75,6 +75,7 @@ export function createWorld(rng: Rng, viewHeight: number, gentleStart = false): 
     stompBonus: 0,
     comboEndsAt: 0,
     stompFx: [],
+    breakFx: [],
     // places the start platform ~60% down the view; the follow rule takes over from the first step
     cameraY: startCameraY,
     prevCameraY: startCameraY,
@@ -127,6 +128,7 @@ function fillPlatforms(world: World, rng: Rng): void {
 export function step(world: World, targetX: number, rng: Rng): void {
   world.events = [];
   world.stompFx = [];
+  world.breakFx = [];
   if (world.over) return;
 
   const dt = TUNING.dt;
@@ -182,6 +184,7 @@ export function step(world: World, targetX: number, rng: Rng): void {
         p.vy = TUNING.bounceVy;
         if (hit.kind === 'crumbling') {
           hit.broken = true;
+          world.breakFx.push({ x: hit.x, y: hit.y, w: hit.w });
           world.events.push('break');
         } else {
           world.events.push('bounce');
@@ -271,6 +274,7 @@ export function revive(world: World): void {
   p.graceT = TUNING.boostDuration + TUNING.reviveGrace;
   world.events = []; // don't replay the 'gameover' event
   world.stompFx = [];
+  world.breakFx = [];
 }
 
 export { JUMP_HEIGHT };

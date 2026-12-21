@@ -32,7 +32,7 @@ const uiRoot = document.getElementById('ui') as HTMLElement;
 const renderer = createRenderer(canvas);
 renderer.resize();
 window.addEventListener('resize', () => {
-  renderer.resize();
+  renderer.resize(); // also clears the canvas
   world.viewHeight = renderer.viewHeight();
   // shrinking the view (rotation) must not teleport the death line above the player
   const deathLine = world.cameraY + world.viewHeight;
@@ -40,6 +40,7 @@ window.addEventListener('resize', () => {
     world.cameraY = world.player.y + TUNING.playerR - world.viewHeight;
     world.prevCameraY = world.cameraY;
   }
+  renderer.draw(world); // the loop is stopped while paused, so repaint the cleared canvas here
 });
 
 const sfx = createSfx();
@@ -302,10 +303,7 @@ const loop = createLoop({
       if (e !== 'gameover' && e !== 'stomp') sfx.play(e);
       if (e === 'bounce') renderer.burst(world.player.x, foot, 'dust', world.time);
       else if (e === 'spring') renderer.burst(world.player.x, foot, 'spring', world.time);
-      else if (e === 'break') {
-        renderer.burst(world.player.x, foot, 'break', world.time);
-        renderer.crumble(world.player.x, foot, TUNING.platformW, world.time);
-      }
+      else if (e === 'break') renderer.burst(world.player.x, foot, 'break', world.time);
       else if (e === 'boost') renderer.burst(world.player.x, foot, 'boost', world.time);
     }
     for (const fx of world.stompFx) {
@@ -326,6 +324,7 @@ const loop = createLoop({
     }
     if (zi > runZone) {
       runZone = zi;
+    for (const fx of world.breakFx) renderer.crumble(fx.x, fx.y, fx.w, world.time);
       const zone = zoneLabel(ZONES[zi]!.key);
       ui.showZoneBanner(zi > maxZone ? `🎉 ${t.newZone} · ${zone}` : zone);
       music.setZone(zi); // the ambient pad rises in key as the player climbs into a new zone
