@@ -78,7 +78,8 @@ export function createRenderer(canvas: HTMLCanvasElement): {
       break: { n: 8, spread: 80, up: -45, g: 720, colors: ['#d39a5c', '#8a5a30'] },
       boost: { n: 10, spread: 70, up: -70, g: 320, colors: ['#ff9f43', '#ffd23e'] },
       stomp: { n: 10, spread: 130, up: -85, g: 620, colors: ['#ffffff', '#ffd23e'] },
-      transform: { n: 18, spread: 260, up: -90, g: 420, colors: ['#ffffff', '#ffe14a', '#ff4f45', '#4aa3f5'] },
+      transform: { n: 18, spread: 280, up: TUNING.boostVy * 0.7, g: 1500, // flies along with the lift
+        colors: ['#ffffff', '#ffe14a', '#ff4f45', '#4aa3f5'] },
     }[kind];
     if (kind === 'stomp') flats.push({ x, y, spawnTime: time });
     if (kind === 'stomp' || kind === 'spring' || kind === 'transform') joyTime = time;
@@ -271,7 +272,8 @@ export function createRenderer(canvas: HTMLCanvasElement): {
       mood: moodOf({ over: world.over, vy, sinceJoy: world.time - joyTime }),
       stage: world.stage,
       charge: world.charge,
-      boosting: boostT > 0,
+      // the lift that comes with the wings has no rocket yet
+      boosting: boostT > 0 && !(world.stage === 1 && sinceTransform >= 0 && sinceTransform < TUNING.stageLift + 0.1),
       shielded: (shield || graceT > 0) && boostT === 0,
       gear: popIn(sinceTransform, still),
     };
