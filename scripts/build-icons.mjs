@@ -1,59 +1,88 @@
-/** Renders public/icon.svg to the PWA PNG set and the Android launcher and splash images. Run `pnpm icons`; commit output. */
+/** Draws every icon and launch image from the game's own shapes: PWA, iOS, Android, Play. Run `pnpm icons`; commit output. */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import sharp from 'sharp';
 
+// the sources import each other without an extension, the way Vite wants them
+registerHooks({
+  resolve(id, context, next) {
+    try {
+      return next(id, context);
+    } catch {
+      return next(`${id}.ts`, context);
+    }
+  },
+});
+const { figure } = await import('../src/ui/icons.ts');
+const { INK, PLATFORMS } = await import('../src/render/look.ts');
+
+const SKY = '#46b2e2'; // the launch color, also in index.html, capacitor.config.ts and android colors.xml
+const RINGS = ['#2f7bf0', '#4a90f6', '#72adfb', '#a9d5ff'];
+const ANDROID = 'android/app/src/main/res';
+const IOS = 'ios/App/App/Assets.xcassets';
+
+const rings = `<rect width="512" height="512" fill="${RINGS[0]}"/>${[540, 420, 300].map((r, i) => `<circle cx="256" cy="650" r="${r}" fill="${RINGS[i + 1]}"/>`).join('')}`;
+/** Hoppala over a platform; `size` is its height in a 512 box around (256, 256). */
+const art = (size) => {
+  const k = size / 74;
+  return `<g transform="translate(${256 + 8 * k} ${256 + 17 * k}) scale(${k})">
+<rect x="-34" y="4" width="60" height="14" rx="7" fill="${PLATFORMS.static.body}" stroke="${INK}" stroke-width="2.2"/><rect x="-32.4" y="5.2" width="56.8" height="4.8" rx="2.4" fill="${PLATFORMS.static.cap}"/>
+<g transform="rotate(6) translate(0 -3)">${figure('calm')}</g></g>`;
+};
+const box = (inner, clip = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${clip}${inner}</svg>\n`;
+
+const full = box(rings + art(400));
+const rounded = (r) => box(`<g clip-path="url(#c)">${rings}${art(r > 200 ? 340 : 400)}</g>`, `<clipPath id="c"><rect width="512" height="512" rx="${r}"/></clipPath>`);
+const maskable = box(rings + art(320)); // inside the circle no launcher mask clips
+const foreground = box(art(270)); // 66 of the 108 dp of an adaptive layer are always visible
+const splash = box(`<rect width="512" height="512" fill="${SKY}"/>${art(100)}`); // cropped to the middle on a phone
+
+const draw = (svg, px) => sharp(Buffer.from(svg), { density: Math.min(2400, (72 * px) / 512 * 2) }).resize(px, px);
+const save = async (image, file) => {
+  writeFileSync(file, await image.png({ palette: false, compressionLevel: 9 }).toBuffer());
+  console.log(file);
+};
+
 mkdirSync('public/icons', { recursive: true });
-const jobs = [
-  ['public/icons/icon-192.png', 192],
-  ['public/icons/icon-512.png', 512],
-  ['public/icons/apple-touch-icon.png', 180],
-];
-for (const [out, size] of jobs) {
-  await sharp('public/icon.svg').resize(size, size).png().toFile(out);
-  console.log(`${out} (${size}x${size})`);
+writeFileSync('public/icon.svg', rounded(112));
+await save(draw(rounded(112), 192), 'public/icons/icon-192.png');
+await save(draw(rounded(112), 512), 'public/icons/icon-512.png');
+await save(draw(maskable, 512), 'public/icons/maskable-512.png');
+// the stores and iOS round the corners themselves and reject transparency
+await save(draw(full, 180).removeAlpha(), 'public/icons/apple-touch-icon.png');
+for (const file of ['public/icons/store-1024.png', 'assets/icon-only.png', `${IOS}/AppIcon.appiconset/AppIcon-512@2x.png`]) {
+  await save(draw(full, 1024).removeAlpha(), file);
+}
+await save(draw(full, 512).removeAlpha(), 'store/play/icon-512.png');
+
+await save(draw(splash, 2732).removeAlpha(), 'assets/splash.png');
+for (const file of readdirSync(`${IOS}/Splash.imageset`).filter((f) => f.endsWith('.png'))) {
+  writeFileSync(`${IOS}/Splash.imageset/${file}`, readFileSync('assets/splash.png'));
 }
 
-// maskable: full-bleed background; art scaled into the ~80% safe zone so
-// circular launcher masks never clip it.
-const art = await sharp('public/icon.svg').resize(410, 410).png().toBuffer();
-await sharp({ create: { width: 512, height: 512, channels: 4, background: '#0b1220' } })
-  .composite([{ input: art, gravity: 'centre' }])
-  .png()
-  .toFile('public/icons/maskable-512.png');
-console.log('public/icons/maskable-512.png (512x512, safe-zone)');
-
-// App Store icon: 1024x1024, flattened onto the app background (no alpha —
-// App Store Connect rejects icons with a transparency channel).
-const storeArt = await sharp('public/icon.svg').resize(1024, 1024).png().toBuffer();
-await sharp({ create: { width: 1024, height: 1024, channels: 4, background: '#0b1220' } })
-  .composite([{ input: storeArt, gravity: 'centre' }])
-  .flatten({ background: '#0b1220' })
-  .removeAlpha()
-  .png()
-  .toFile('public/icons/store-1024.png');
-console.log('public/icons/store-1024.png (1024x1024, flattened, no alpha)');
-
-// Android launcher icons and splash screens, from the same art.
-const RES = 'android/app/src/main/res';
-const fromSvg = (s, px) => sharp(Buffer.from(s), { density: 288 }).resize(px, px).png();
-const svg = readFileSync('public/icon.svg', 'utf8');
-// adaptive foreground: only the ball and platform, centred inside the 66/108 dp circle no launcher mask clips
-const foreground = svg
-  .replace('viewBox="0 0 512 512"', 'viewBox="-51 -32 614 614"')
-  .replace(/<rect width="512"[^>]*\/>/, '');
-const round = svg.replace('rx="96"', 'rx="256"');
 const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 for (const [name, scale] of Object.entries(densities)) {
-  const dir = `${RES}/mipmap-${name}`;
-  await fromSvg(svg, 48 * scale).toFile(`${dir}/ic_launcher.png`);
-  await fromSvg(round, 48 * scale).toFile(`${dir}/ic_launcher_round.png`);
-  await fromSvg(foreground, 108 * scale).toFile(`${dir}/ic_launcher_foreground.png`);
+  const dir = `${ANDROID}/mipmap-${name}`;
+  await save(draw(rounded(112), 48 * scale), `${dir}/ic_launcher.png`);
+  await save(draw(rounded(256), 48 * scale), `${dir}/ic_launcher_round.png`);
+  await save(draw(foreground, 108 * scale), `${dir}/ic_launcher_foreground.png`);
 }
+// adaptive background: the same rings as a vector (circles as arcs)
+const ring = (r, color) => `    <path android:fillColor="${color}" android:pathData="M${256 - r},650a${r},${r} 0 1,1 ${2 * r},0a${r},${r} 0 1,1 ${-2 * r},0z" />`;
+writeFileSync(`${ANDROID}/drawable/ic_launcher_background.xml`, `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <path android:fillColor="${RINGS[0]}" android:pathData="M0,0h512v512h-512z" />
+${ring(540, RINGS[1])}
+${ring(420, RINGS[2])}
+${ring(300, RINGS[3])}
+</vector>
+`);
 // the generated splash files keep their sizes; only the picture changes
-for (const dir of readdirSync(RES).filter((d) => d.startsWith('drawable'))) {
-  const file = `${RES}/${dir}/splash.png`;
+for (const dir of readdirSync(ANDROID).filter((d) => d.startsWith('drawable'))) {
+  const file = `${ANDROID}/${dir}/splash.png`;
   if (!existsSync(file)) continue;
   const { width, height } = await sharp(file).metadata();
   writeFileSync(file, await sharp('assets/splash.png').resize(width, height, { fit: 'cover' }).png().toBuffer());
 }
-console.log(`${RES} (launcher icons, splash screens)`);
