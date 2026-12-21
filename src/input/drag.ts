@@ -12,19 +12,30 @@ export function attachDrag(
   let lastClientX: number | null = null;
   let activePointerId: number | null = null;
 
+  /** Buttons and modal controls (sliders, links, checkboxes) handle their own input: starting a
+   *  drag, and so pointer capture, from them would swallow the click or the slider move. */
+  const onControl = (e: PointerEvent): boolean =>
+    e.target instanceof Element && e.target.closest('button, .modal-overlay') !== null;
+
   const scale = () => logicalWidth / measureEl.clientWidth;
 
   el.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.button !== 0) return; // right-click / secondary pointers never start a drag
-    // Buttons handle their own clicks — starting a drag (and pointer capture)
-    // from them would swallow the mouse click entirely.
-    if (e.target instanceof Element && e.target.closest('button')) return;
+    if (onControl(e)) return;
     if (activePointerId !== null) return; // one steering finger at a time
     activePointerId = e.pointerId;
     lastClientX = e.clientX;
     el.setPointerCapture(e.pointerId);
   });
   el.addEventListener('pointermove', (e) => {
+    // No finger is steering (the first of two lifted, or a new run began under a held finger):
+    // the touch that is still moving takes over from where it is, without a jump.
+    if (activePointerId === null && e.pointerType === 'touch' && !onControl(e)) {
+      activePointerId = e.pointerId;
+      lastClientX = e.clientX;
+      el.setPointerCapture(e.pointerId);
+      return;
+    }
     if (e.pointerId !== activePointerId || lastClientX === null) return;
     target += (e.clientX - lastClientX) * scale() * sensitivity();
     lastClientX = e.clientX;

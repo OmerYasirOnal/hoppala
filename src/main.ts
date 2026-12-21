@@ -56,7 +56,8 @@ let best = save.best;
 let maxZone = Math.max(save.maxZone ?? 0, zoneIndexAt(best));
 let sensitivity = save.sensitivity ?? 1;
 let landed = false; // first landing of the current run; softens free-run steering until then
-const drag = attachDrag(app, TUNING.viewWidth, canvas, () => sensitivity * steerScale(mode === 'free', landed));
+const drag = attachDrag(app, TUNING.viewWidth, canvas, () =>
+  paused ? 0 : sensitivity * steerScale(mode === 'free', landed)); // a finger moving during pause must not fling the ball on resume
 let runZone = 0; // highest zone index shown as a banner this run
 sfx.setMuted(muted);
 setHapticsEnabled(save.haptics ?? true);
