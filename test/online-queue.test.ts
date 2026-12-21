@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { enqueue, drain, peek } from '../src/online/queue';
+import { enqueue, drain, peek, settle } from '../src/online/queue';
 
 function mockLocalStorage(store: Record<string, string> = {}) {
   vi.stubGlobal('localStorage', {
@@ -26,6 +26,17 @@ describe('online queue', () => {
     enqueue('global', 100);
     enqueue('global', 40);
     enqueue('global', 250);
+    expect(peek()).toEqual([{ board: 'global', score: 250 }]);
+  });
+
+  it('settle removes a delivered score but keeps a higher one queued meanwhile', () => {
+    mockLocalStorage();
+    enqueue('global', 100);
+    settle('global', 100);
+    expect(peek()).toEqual([]);
+    enqueue('global', 100);
+    enqueue('global', 250);
+    settle('global', 100);
     expect(peek()).toEqual([{ board: 'global', score: 250 }]);
   });
 

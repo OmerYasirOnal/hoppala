@@ -121,14 +121,17 @@ let cachedDaily: LeaderboardView['rows'] = [];
 async function openLeaderboard(initialTab: 'global' | 'daily' = mode === 'daily' ? 'daily' : 'global'): Promise<void> {
   let tab = initialTab;
   let closed = false;
+  let latest = 0; // only the newest draw may render: a slow answer for the other tab arrives late
   const draw = async (loading: boolean): Promise<void> => {
+    const id = ++latest;
+    const shown = tab;
     const todayKey = dateKey(new Date());
-    const board = tab === 'global' ? 'global' : boardForRun('daily', todayKey);
-    const myScore = tab === 'global' ? best : dailyBestFor(todayKey);
+    const board = shown === 'global' ? 'global' : boardForRun('daily', todayKey);
+    const myScore = shown === 'global' ? best : dailyBestFor(todayKey);
     const offline = !online.ready();
-    const rows = loading ? (tab === 'global' ? cachedGlobal : cachedDaily) : await online.top(board, 100);
+    const rows = loading ? (shown === 'global' ? cachedGlobal : cachedDaily) : await online.top(board, 100);
     if (!loading) {
-      if (tab === 'global') cachedGlobal = rows;
+      if (shown === 'global') cachedGlobal = rows;
       else cachedDaily = rows;
     }
     const meUid = online.uid();
@@ -138,9 +141,9 @@ async function openLeaderboard(initialTab: 'global' | 'daily' = mode === 'daily'
       const r = await online.myRank(board, myScore);
       if (r) me = { rank: r.rank, name: online.name()!, score: myScore };
     }
-    if (closed) return;
+    if (closed || id !== latest) return;
     const view: LeaderboardView = {
-      tab, rows, meUid, me, offline, loading,
+      tab: shown, rows, meUid, me, offline, loading,
       onTab: (next) => { tab = next; void draw(true).then(() => draw(false)); },
       onRefresh: () => void draw(true).then(() => draw(false)),
       onClose: () => { closed = true; },
@@ -207,7 +210,7 @@ const ui = createUI(uiRoot, {
       onMusic: (on) => { musicOn = on; saveMusic(on); music.start(); applyMusic(); },
       onHaptics: (on) => { saveHaptics(on); setHapticsEnabled(on); },
       onLang: (l) => { saveLang(l); location.reload(); }, // reload re-renders every screen in the new language
-      onEditName: () => { void online.editName((current) => askNickname(uiRoot, current)); },
+      onEditName: () => online.editName((current) => askNickname(uiRoot, current)),
       privacyOptions: bridge.privacyOptions,
       onReset: () => { drain(); resetSave(); location.reload(); },
       onClose: () => {},
@@ -257,8 +260,16 @@ if ('Capacitor' in window) {
   void import('./platform/capacitor').then((m) => m.install()).catch(() => {});
 }
 
-void online.init().then(async () => {
-  maxZone = loadSave().maxZone ?? maxZone;
+/** Connect (or reconnect), then take over whatever the cloud merge wrote into the save. */
+async function goOnline(): Promise<void> {
+  await online.init();
+  const synced = loadSave();
+  const raised = synced.best > best;
+  best = Math.max(best, synced.best);
+  maxZone = Math.max(maxZone, synced.maxZone ?? 0);
+  // a run in progress is judged against the synced record, not the one it started with
+  if (playing) runBestBaseline = Math.max(runBestBaseline, runId ? dailyBestFor(runId.key) : best);
+  if (raised && ui.screen() === 'menu') openMenu();
   // Only refresh the menu's rank line while the menu is actually showing — never swap the menu in over an
   // in-progress run or the game-over poster.
   if (playing || best <= 0 || ui.screen() !== 'menu') return;
@@ -266,9 +277,9 @@ void online.init().then(async () => {
   if (r && !playing && ui.screen() === 'menu') {
     ui.showMenu(best, { day: dayNumber(new Date()), best: dailyBestFor(dateKey(new Date())) }, formatRank(r, uiLang));
   }
-});
-
-window.addEventListener('online', () => void online.init()); // retry auth if needed, then flush queued scores
+}
+void goOnline();
+window.addEventListener('online', () => void goOnline()); // retry auth if needed, then flush queued scores
 
 /** Ad → revive → resume the same run. Guarded against a stale game-over generation. */
 async function doRevive(gen: number): Promise<void> {

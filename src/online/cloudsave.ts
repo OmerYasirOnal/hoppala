@@ -1,6 +1,7 @@
 import type { CloudSave } from './types';
 
-/** Merge a local snapshot with the remote cloud save. Scores take the max; name/dailyBest by recency. */
+/** Merge a local snapshot with the remote cloud save. Scores take the max; the name by recency, dailyBest by
+ *  day: playing does not touch the local updatedAt, so recency would let yesterday's cloud copy win. */
 export function mergeCloudSave(local: CloudSave, remote: CloudSave | null): CloudSave {
   if (!remote) return local;
   const newer = remote.updatedAt > local.updatedAt ? remote : local;
@@ -12,7 +13,7 @@ export function mergeCloudSave(local: CloudSave, remote: CloudSave | null): Clou
     dailyBest =
       local.dailyBest.key === remote.dailyBest.key
         ? { key: local.dailyBest.key, score: Math.max(local.dailyBest.score, remote.dailyBest.score) }
-        : newer.dailyBest;
+        : local.dailyBest.key > remote.dailyBest.key ? local.dailyBest : remote.dailyBest; // YYYY-MM-DD
   } else {
     dailyBest = local.dailyBest ?? remote.dailyBest;
   }

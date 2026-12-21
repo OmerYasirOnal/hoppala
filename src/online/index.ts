@@ -9,7 +9,8 @@ export interface OnlineDeps {
   getLocalSave: () => CloudSave;
   setLocalSave: (save: CloudSave) => void;
   enqueue: (board: BoardId, score: number) => void;
-  drain: () => Pending[];
+  pending: () => Pending[];
+  settle: (board: BoardId, score: number) => void;
   now: () => number;
   suggest: () => string;
 }
@@ -34,15 +35,18 @@ export function createOnline(deps: OnlineDeps): Online {
   let backend: OnlineBackend | null = null;
   let ready = false;
   let initing = false;
-  let name: string | null = null;
+  // Known from the start: offline or unconfigured builds never reach the cloud merge in init(),
+  // and would ask for a nickname the player has already saved.
+  let name: string | null = deps.getLocalSave().name || null;
 
   async function flushQueue(): Promise<void> {
     if (!backend || !ready || !name) return;
-    for (const p of deps.drain()) {
+    for (const p of deps.pending()) {
       try {
         await backend.submitScore(p.board, name, p.score);
+        deps.settle(p.board, p.score);
       } catch {
-        deps.enqueue(p.board, p.score);
+        /* still queued — the next flush retries */
       }
     }
   }
@@ -66,9 +70,9 @@ export function createOnline(deps: OnlineDeps): Online {
       // Cloud-save sync is best-effort and must NOT reset `ready`: the /scores leaderboard
       // path keeps working even if the /users doc read/write is momentarily unavailable.
       try {
-        const local = deps.getLocalSave();
         const remote = await backend.loadCloudSave();
-        const merged = mergeCloudSave(local, remote);
+        // read after the round trip, so a run that ended meanwhile is part of the merge
+        const merged = mergeCloudSave(deps.getLocalSave(), remote);
         deps.setLocalSave(merged);
         name = merged.name || null;
         if (name) void backend.saveCloudSave(merged).catch(() => {});
@@ -79,14 +83,14 @@ export function createOnline(deps: OnlineDeps): Online {
     },
 
     submit(board, score): void {
+      // Queued first and dropped on confirmation: a write that hangs offline, or an app closed
+      // before the answer, must not lose the score.
+      deps.enqueue(board, score);
+      if (!backend || !ready || !name) return;
       try {
-        if (backend && ready && name) {
-          backend.submitScore(board, name, score).catch(() => deps.enqueue(board, score));
-        } else {
-          deps.enqueue(board, score);
-        }
+        backend.submitScore(board, name, score).then(() => deps.settle(board, score)).catch(() => {});
       } catch {
-        deps.enqueue(board, score); // a synchronous throw from the backend still degrades to the queue
+        /* a synchronous throw from the backend leaves it queued */
       }
     },
 
@@ -179,7 +183,7 @@ export function createOnline(deps: OnlineDeps): Online {
   };
 }
 
-import { enqueue, drain } from './queue';
+import { enqueue, peek, settle } from './queue';
 import { suggestName } from './nickname';
 import { toCloudSave, writeCloudSave } from '../storage';
 import { firebaseConfig, configured } from './config';
@@ -191,7 +195,8 @@ export const online: Online = createOnline({
   getLocalSave: toCloudSave,
   setLocalSave: writeCloudSave,
   enqueue,
-  drain,
+  pending: peek,
+  settle,
   now: () => Date.now(),
   suggest: () => suggestName(Math.random),
 });

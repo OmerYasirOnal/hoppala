@@ -28,7 +28,11 @@ function fakeDeps(over: Partial<OnlineDeps> = {}): { deps: OnlineDeps; q: Pendin
       const e = q.find((p) => p.board === board);
       if (e) { if (score > e.score) e.score = score; } else q.push({ board, score });
     },
-    drain: () => q.splice(0, q.length),
+    pending: () => q.map((p) => ({ ...p })),
+    settle: (board, score) => {
+      const i = q.findIndex((p) => p.board === board && p.score <= score);
+      if (i >= 0) q.splice(i, 1);
+    },
     now: () => 1000,
     suggest: () => 'Kanguru#4821',
     ...over,
@@ -177,5 +181,50 @@ describe('createOnline', () => {
     const online = createOnline(deps);
     await online.init();
     expect(save.v.maxZone).toBe(5);
+  });
+
+  it('knows the saved nickname without a connection, so it never asks again', async () => {
+    for (const over of [{ enabled: false }, { makeBackend: async () => fakeBackend({ ready: async () => { throw new Error('offline'); } }) }]) {
+      const { deps } = fakeDeps(over);
+      const online = createOnline(deps);
+      await online.init();
+      const ask = vi.fn(async (s: string) => s);
+      expect(online.name()).toBe('Neo');
+      expect(await online.ensureName(ask)).toBe('Neo');
+      expect(ask).not.toHaveBeenCalled();
+    }
+  });
+
+  it('keeps a score queued until the server confirms it, so closing the app cannot lose it', async () => {
+    let confirm = (): void => {};
+    const backend = fakeBackend({ submitScore: vi.fn(() => new Promise<void>((r) => { confirm = r; })) });
+    const { deps, q } = fakeDeps({ makeBackend: async () => backend });
+    const online = createOnline(deps);
+    await online.init();
+    online.submit('global', 100);
+    expect(q).toEqual([{ board: 'global', score: 100 }]);
+    confirm();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(q).toEqual([]);
+    q.push({ board: 'global', score: 200 });
+    online.flush();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(q).toEqual([{ board: 'global', score: 200 }]);
+    confirm();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(q).toEqual([]);
+  });
+
+  it('does not lose progress made while the cloud save is loading', async () => {
+    let deliver: (v: CloudSave) => void = () => {};
+    const backend = fakeBackend({ loadCloudSave: () => new Promise<CloudSave>((r) => { deliver = r; }) });
+    const { deps, save } = fakeDeps({ makeBackend: async () => backend });
+    const online = createOnline(deps);
+    const init = online.init();
+    await new Promise((r) => setTimeout(r, 0));
+    save.v = { ...save.v, best: 80, dailyBest: { key: '2026-07-05', score: 80 } }; // a run ended meanwhile
+    deliver({ name: 'Neo', best: 60, updatedAt: 5 });
+    await init;
+    expect(save.v).toMatchObject({ best: 80, dailyBest: { key: '2026-07-05', score: 80 } });
   });
 });

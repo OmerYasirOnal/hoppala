@@ -42,6 +42,13 @@ export function enqueue(board: BoardId, score: number): void {
   write(list);
 }
 
+/** Drop a delivered submission, unless a higher score was queued for that board meanwhile. */
+export function settle(board: BoardId, score: number): void {
+  const list = read();
+  const left = list.filter((p) => p.board !== board || p.score > score);
+  if (left.length !== list.length) write(left);
+}
+
 /** Return all pending submissions (already collapsed) and clear the queue. */
 export function drain(): Pending[] {
   const list = read();

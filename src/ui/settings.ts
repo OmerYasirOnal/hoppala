@@ -16,7 +16,7 @@ export interface SettingsCallbacks {
   onMusic(on: boolean): void;
   onHaptics(on: boolean): void;
   onLang(lang: 'tr' | 'en' | 'system'): void;
-  onEditName(): void;
+  onEditName(): Promise<string | null>;
   onReset(): void;
   privacyOptions?: () => Promise<boolean>;
   onClose(): void;
@@ -70,7 +70,9 @@ export function renderSettings(root: HTMLElement, state: SettingsState, cbs: Set
   });
   const name = overlay.querySelector<HTMLButtonElement>('#set-name')!;
   name.textContent = state.name ?? '—';
-  name.addEventListener('click', cbs.onEditName);
+  name.addEventListener('click', () => {
+    void cbs.onEditName().then((n) => { name.textContent = n ?? '—'; });
+  });
   overlay.querySelector('#ad-options')?.addEventListener('click', async () => {
     if (!await cbs.privacyOptions?.()) alert(t.unavailable);
   });
