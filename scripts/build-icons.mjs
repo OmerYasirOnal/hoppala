@@ -1,5 +1,5 @@
 /** Draws every icon and launch image from the game's own shapes: PWA, iOS, Android, Play. Run `pnpm icons`; commit output. */
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import sharp from 'sharp';
 
@@ -56,8 +56,11 @@ for (const file of ['public/icons/store-1024.png', 'assets/icon-only.png', `${IO
 await save(draw(full, 512).removeAlpha(), 'store/play/icon-512.png');
 
 await save(draw(splash, 2732).removeAlpha(), 'assets/splash.png');
+// iOS shows Hoppala alone, centred at 240 points on the storyboard's sky: a full-screen bitmap is over
+// the launch screen's memory limit and comes out black.
+const launch = box(`<rect width="512" height="512" fill="${SKY}"/>${art(380)}`);
 for (const file of readdirSync(`${IOS}/Splash.imageset`).filter((f) => f.endsWith('.png'))) {
-  writeFileSync(`${IOS}/Splash.imageset/${file}`, readFileSync('assets/splash.png'));
+  await save(draw(launch, 240 * Number(/@(\d)x/.exec(file)?.[1] ?? 1)).removeAlpha(), `${IOS}/Splash.imageset/${file}`);
 }
 
 const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
