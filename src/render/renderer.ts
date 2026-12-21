@@ -256,13 +256,21 @@ export function createRenderer(canvas: HTMLCanvasElement): {
     const foot = landingFoot(py + r, landFoot, pulse);
     const y = foot - r * sy - camY;
     const blinking = time % 3.5 < 0.12;
-    // launched, or coasting after a revive: a soft shimmer says enemies can't hurt yet
-    const grace = (world.player.shield || world.player.graceT > 0) && world.player.boostT === 0;
-    ctx.globalAlpha = grace ? 0.65 + 0.35 * Math.cos(renderTime * 25) : 1;
+    // launched, or coasting after a revive: a soft bubble says enemies can't hurt yet
+    const shielded = (world.player.shield || world.player.graceT > 0) && world.player.boostT === 0;
     for (const ox of [0, -TUNING.viewWidth, TUNING.viewWidth]) {
       const x = px + ox;
       const reach = world.stage > 0 ? r + 18 : r;
       if (x < -reach || x > TUNING.viewWidth + reach) continue;
+      if (shielded) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       drawGear(world, x, y, renderTime);
       ctx.fillStyle = '#ffd23e';
       ctx.beginPath();
@@ -286,7 +294,6 @@ export function createRenderer(canvas: HTMLCanvasElement): {
         ctx.fill();
       }
     }
-    ctx.globalAlpha = 1;
   }
 
   function draw(world: World, alpha = 1): void {
