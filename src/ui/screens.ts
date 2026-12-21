@@ -1,5 +1,6 @@
 import type { GameMode } from '../platform/bridge';
 import type { Goal } from './next-goal';
+import { icon, mascot, wordmark, type IconName } from './icons';
 
 const STRINGS = {
   tr: {
@@ -57,16 +58,6 @@ export function stageLabel(stage: 1 | 2 | 3): string {
   return t[`stage_${stage}`];
 }
 
-/** The menu mascot — mirrors the in-game player (yellow body, dark eyes); CSS animates the hop/blink. */
-const MASCOT_SVG = `<svg class="mascot" viewBox="0 0 64 64" aria-hidden="true">
-  <ellipse class="mascot-shadow" cx="32" cy="58" rx="15" ry="3.5"/>
-  <g class="mascot-hop"><circle class="mascot-body" cx="32" cy="32" r="20"/>
-  <g class="mascot-eyes"><circle cx="25" cy="28" r="3.4"/><circle cx="39" cy="28" r="3.4"/></g></g>
-</svg>`;
-
-/** White line icon for the HUD's corner buttons; styles.css puts it on a dark disc so it reads on every sky. */
-const hudIcon = (d: string): string => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-
 export function createUI(
   root: HTMLElement,
   handlers: { onPlay(mode: GameMode): void; onShare(): void; onToggleMute(): boolean; hasLeaderboard(): boolean; onLeaderboard(): void; onSettings(): void; onZones(): void; onPause(): void; onMainMenu(): void },
@@ -87,10 +78,10 @@ export function createUI(
   screen(): 'menu' | 'over' | null;
 } {
   root.innerHTML = `
-    <div class="hud hidden"><span id="score">0 m</span><span id="zone" class="zone"></span><span id="daybadge" class="daybadge hidden"></span><div id="zonebar" class="zonebar"><div id="zonebar-fill"></div></div></div>
+    <div class="hud hidden"><div class="pill"><span id="score">0 m</span><span class="where"><span id="zone"></span><span id="daybadge" class="hidden"></span></span><div class="zonebar"><div id="zonebar-fill"></div></div></div></div>
     <div class="combo-meter" id="combo-meter"><span id="combo-x"></span><div class="combo-bar"><div id="combo-fill"></div></div></div>
     <button class="mute" id="mute" aria-label="sound"></button>
-    <button class="pause hidden" id="pause" aria-label="pause">${hudIcon('M8 5v14M16 5v14')}</button>
+    <button class="pause hidden" id="pause" aria-label="pause">${icon('pause')}</button>
     <div class="panel" id="panel"></div>
     <div class="toast hidden" id="toast"></div>
   `;
@@ -119,7 +110,7 @@ export function createUI(
   });
 
   function setMuted(muted: boolean): void {
-    muteBtn.innerHTML = hudIcon(`M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z ${muted ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11'}`);
+    muteBtn.innerHTML = icon(muted ? 'mute' : 'sound');
   }
 
   function button(label: string, ghost: boolean, onClick: () => void): HTMLButtonElement {
@@ -134,10 +125,10 @@ export function createUI(
   }
 
   /** A compact circular icon button (leaderboard/journey/settings/share). */
-  function iconButton(icon: string, label: string, onClick: () => void): HTMLButtonElement {
+  function iconButton(name: IconName, label: string, onClick: () => void): HTMLButtonElement {
     const b = document.createElement('button');
     b.className = 'icon-btn';
-    b.textContent = icon;
+    b.innerHTML = icon(name);
     b.setAttribute('aria-label', label);
     b.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -149,14 +140,20 @@ export function createUI(
   let currentScreen: 'menu' | 'over' | null = null;
   /** Swap the panel to a poster screen; play the entrance animation only on a genuine screen change
    *  (not on in-place data updates like a menu rank update). */
-  function swapPanel(screen: 'menu' | 'over', build: (poster: HTMLElement) => void): void {
+  function swapPanel(screen: 'menu' | 'over', build: (head: HTMLElement, body: HTMLElement) => void): void {
     root.querySelectorAll('.coach-tip, .zone-banner').forEach((el) => el.remove());
     panel.classList.remove('hidden');
     const animate = currentScreen !== screen;
     currentScreen = screen;
     const poster = document.createElement('div');
     poster.className = `poster ${screen}${animate ? ' enter' : ''}`;
-    build(poster);
+    // two halves, so a phone on its side can show them next to each other
+    const head = document.createElement('div');
+    head.className = 'poster-head';
+    const body = document.createElement('div');
+    body.className = 'poster-body';
+    build(head, body);
+    poster.append(head, body);
     panel.replaceChildren(poster);
   }
 
@@ -164,19 +161,19 @@ export function createUI(
     clearCombo();
     hud.classList.add('hidden');
     pauseBtn.classList.add('hidden');
-    swapPanel('menu', (poster) => {
-      poster.innerHTML = `${MASCOT_SVG}<h1 class="wordmark">${t.title}</h1><div class="tagline">${t.hint}</div>`;
+    swapPanel('menu', (head, body) => {
+      head.innerHTML = `${mascot('calm')}${wordmark(t.title)}<div class="tagline">${t.hint}</div>`;
       const actions = document.createElement('div');
       actions.className = 'poster-actions';
       actions.append(button(t.play, false, () => handlers.onPlay('free')));
       actions.append(button(t.dailyPlay, true, () => handlers.onPlay('daily')));
-      poster.append(actions);
+      body.append(actions);
       const icons = document.createElement('div');
       icons.className = 'icon-row';
-      if (handlers.hasLeaderboard()) icons.append(iconButton('🏆', t.leaderboard, handlers.onLeaderboard));
-      icons.append(iconButton('🗺️', t.journey, handlers.onZones));
-      icons.append(iconButton('⚙', t.settings, handlers.onSettings));
-      poster.append(icons);
+      if (handlers.hasLeaderboard()) icons.append(iconButton('trophy', t.leaderboard, handlers.onLeaderboard));
+      icons.append(iconButton('map', t.journey, handlers.onZones));
+      icons.append(iconButton('gear', t.settings, handlers.onSettings));
+      body.append(icons);
       const parts = [
         rank ? `${t.best}: ${best} m · ${rank}` : best > 0 ? `${t.best}: ${best} m` : '',
         dailyBest > 0 ? `${t.dailyBest}: ${dailyBest} m` : '',
@@ -185,7 +182,7 @@ export function createUI(
         const chip = document.createElement('div');
         chip.className = 'stat-chip';
         chip.textContent = parts.join(' · ');
-        poster.append(chip);
+        body.append(chip);
       }
     });
   }
@@ -194,16 +191,16 @@ export function createUI(
     clearCombo();
     pauseBtn.classList.add('hidden');
     hud.classList.add('hidden');
-    swapPanel('over', (poster) => {
+    swapPanel('over', (head, body) => {
       const subLine = isRecord
-        ? `<div class="sub">🏆 ${t.record}</div>`
+        ? `<div class="sub record">${t.record}</div>`
         : daily
           ? `<div class="sub">${t.dailyBest}: ${daily.best} m</div>`
           : `<div class="sub">${t.best}: ${best} m</div>`;
       const goalLine = goal ? `<div class="sub goal">${t[`goal_${goal.kind}`].replace('{m}', String(goal.meters))}</div>` : '';
       const rankLine = '<div id="run-rank" class="sub"></div>';
       const comboLine = bestCombo >= 2 ? `<div class="sub">${t.bestCombo}: ×${bestCombo}</div>` : '';
-      poster.innerHTML = `<div class="score-big">${score} m</div>${subLine}${goalLine}${rankLine}${comboLine}`;
+      head.innerHTML = `${mascot(isRecord ? 'happy' : 'sad')}<div class="score-big">${score} m</div>${subLine}${goalLine}${rankLine}${comboLine}`;
       const actions = document.createElement('div');
       actions.className = 'poster-actions';
       actions.append(button(t.again, false, () => handlers.onPlay(daily ? 'daily' : 'free')));
@@ -212,13 +209,13 @@ export function createUI(
         resume.id = 'revive';
         actions.append(resume);
       }
-      actions.append(button(`🏠 ${t.mainMenu}`, true, handlers.onMainMenu));
-      poster.append(actions);
+      actions.append(button(t.mainMenu, true, handlers.onMainMenu));
+      body.append(actions);
       const icons = document.createElement('div');
       icons.className = 'icon-row';
-      if (handlers.hasLeaderboard()) icons.append(iconButton('🏆', t.leaderboard, handlers.onLeaderboard));
-      icons.append(iconButton('📤', t.share, handlers.onShare));
-      poster.append(icons);
+      if (handlers.hasLeaderboard()) icons.append(iconButton('trophy', t.leaderboard, handlers.onLeaderboard));
+      icons.append(iconButton('share', t.share, handlers.onShare));
+      body.append(icons);
     });
   }
 
@@ -248,8 +245,8 @@ export function createUI(
 
   function showOnboardingTip(): void {
     const tip = document.createElement('div');
-    tip.className = 'coach-tip big';
-    tip.textContent = `↔ ${t.coach}`;
+    tip.className = 'coach-tip';
+    tip.innerHTML = `${icon('drag')}<span>${t.coach}</span>`;
     root.parentElement?.addEventListener('pointermove', (event) => {
       if (event.buttons) tip.remove();
     }, { once: true });
@@ -276,7 +273,9 @@ export function createUI(
     root.querySelector('.zone-banner')?.remove();
     const b = document.createElement('div');
     b.className = 'zone-banner';
-    b.textContent = name;
+    const title = document.createElement('b');
+    title.textContent = name;
+    b.append(title);
     if (detail) {
       const line = document.createElement('div');
       line.className = 'stage-line';
@@ -314,7 +313,7 @@ export function createUI(
     comboMeter.classList.add('on');
     comboX.textContent = `×${combo}`;
     comboX.style.fontSize = `${18 + Math.min(combo, 8) * 2}px`;
-    comboX.style.color = combo >= 5 ? '#ff7a45' : '#ffd23e';
+    comboX.classList.toggle('hot', combo >= 5);
     comboFill.style.width = `${Math.max(0, Math.min(1, fraction)) * 100}%`;
   }
   function clearCombo(): void {

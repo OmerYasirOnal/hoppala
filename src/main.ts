@@ -141,7 +141,7 @@ function settleRun(): void {
 function shareText(score: number): string {
   return mode === 'daily' && runId
     ? `Hoppala #${runId.day}: ${score} m! https://hoppala.vercel.app`
-    : `Hoppala 🟡 ${score} m! https://hoppala.vercel.app`;
+    : `Hoppala: ${score} m! https://hoppala.vercel.app`;
 }
 
 async function share(): Promise<void> {
@@ -263,6 +263,7 @@ const ui = createUI(uiRoot, {
       onLang: (l) => { saveLang(l); location.reload(); }, // reload re-renders every screen in the new language
       onEditName: () => online.editName((current) => askNickname(uiRoot, current)),
       privacyOptions: bridge.privacyOptions,
+      onNotice: (msg) => ui.toast(msg),
       onReset: () => { drain(); resetSave(); location.reload(); },
       onClose: () => {},
       onSensitivity: (n) => { sensitivity = n; saveSensitivity(n); },
@@ -452,7 +453,7 @@ const loop = createLoop({
       const zone = zoneLabel(ZONES[zi]!.key);
       // transformations start with their zone, so they share its banner
       const stage = world.events.includes('transform') ? world.stage : 0;
-      ui.showZoneBanner(zi > maxZone ? `🎉 ${t.newZone} · ${zone}` : zone, stage ? stageLabel(stage) : undefined);
+      ui.showZoneBanner(zi > maxZone ? `${t.newZone} · ${zone}` : zone, stage ? stageLabel(stage) : undefined);
       music.setZone(zi); // the ambient pad rises in key as the player climbs into a new zone
       music.chime();
       if (zi > maxZone) {

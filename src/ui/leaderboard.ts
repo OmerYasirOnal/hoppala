@@ -33,6 +33,7 @@ export function renderLeaderboard(root: HTMLElement, view: LeaderboardView): voi
 
   overlay.innerHTML = `
     <div class="modal lb-modal">
+      <h2>${t.leaderboard}</h2>
       <div class="lb-tabs">
         <button class="lb-tab ${view.tab === 'global' ? 'active' : ''}" data-tab="global">${t.global}</button>
         <button class="lb-tab ${view.tab === 'daily' ? 'active' : ''}" data-tab="daily">${t.daily}</button>

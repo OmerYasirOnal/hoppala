@@ -1,3 +1,4 @@
+import { askConfirm } from './confirm';
 import { t } from './screens';
 
 export interface SettingsState {
@@ -20,6 +21,7 @@ export interface SettingsCallbacks {
   onEditName(): Promise<string | null>;
   onReset(): void;
   privacyOptions?: () => Promise<boolean>;
+  onNotice(message: string): void;
   onClose(): void;
   onSensitivity(n: number): void;
 }
@@ -77,10 +79,10 @@ export function renderSettings(root: HTMLElement, state: SettingsState, cbs: Set
     });
   }
   overlay.querySelector('#ad-options')?.addEventListener('click', async () => {
-    if (!await cbs.privacyOptions?.()) alert(t.unavailable);
+    if (!await cbs.privacyOptions?.()) cbs.onNotice(t.unavailable);
   });
   (overlay.querySelector('#set-reset') as HTMLButtonElement).addEventListener('click', () => {
-    if (confirm(t.resetConfirm)) cbs.onReset();
+    void askConfirm(root, t.resetConfirm, t.reset).then((yes) => { if (yes) cbs.onReset(); });
   });
   (overlay.querySelector('#set-close') as HTMLButtonElement).addEventListener('click', () => {
     overlay.remove();

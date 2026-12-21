@@ -1,5 +1,7 @@
 import { t } from './screens';
 import { trailLayout } from './trail';
+import { lock } from './icons';
+import { INK } from '../render/look';
 
 export interface ZonesView {
   rows: { key: string; name: string; meters: number; color: string; reached: boolean }[];
@@ -35,15 +37,13 @@ export function renderZones(root: HTMLElement, view: ZonesView): void {
     const reached = isCap ? cosmosReached : i <= current;
     const isCurrent = i === current;
     const r = isCap ? 13 : 15;
-    const fill = isCap ? (reached ? '#ffd23e' : '#33405e') : reached ? view.rows[i]!.color : '#33405e';
-    const stroke = reached ? 'rgba(255,255,255,0.85)' : '#22304d';
+    const fill = isCap ? (reached ? '#ffd23e' : '#8b8fae') : reached ? view.rows[i]!.color : '#8b8fae';
     const ring = isCurrent
-      ? `<circle cx="${n.x}" cy="${n.y}" r="${r + 5}" fill="none" stroke="#fff" stroke-width="2" opacity="0.9"/>`
+      ? `<circle cx="${n.x}" cy="${n.y}" r="${r + 5}" fill="none" stroke="${INK}" stroke-width="2.4" stroke-dasharray="4 3"/>`
       : '';
-    const glyph = isCap ? '∞' : reached ? '' : '🔒';
-    const glyphEl = glyph
-      ? `<text x="${n.x}" y="${n.y + (isCap ? 6 : 5)}" text-anchor="middle" font-size="${isCap ? 17 : 12}" fill="${reached ? '#1c1c28' : '#9fb0d4'}">${glyph}</text>`
-      : '';
+    const glyph = isCap
+      ? `<text x="${n.x}" y="${n.y + 6}" text-anchor="middle" font-size="17" fill="${reached ? INK : '#fff'}">∞</text>`
+      : reached ? '' : lock(n.x, n.y - 1);
     const left = n.side === 'left';
     const lx = left ? n.x + r + 9 : n.x - r - 9;
     const anchor = left ? 'start' : 'end';
@@ -64,19 +64,19 @@ export function renderZones(root: HTMLElement, view: ZonesView): void {
     }
     const cls = isCurrent ? 'jm-here' : reached ? 'jm-on' : 'jm-off';
     const labelEl = `<text x="${lx}" y="${n.y + 4}" text-anchor="${anchor}" class="${cls}">${label}</text>`;
-    return `${ring}<circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>${glyphEl}${labelEl}`;
+    return `${ring}<circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${fill}" stroke="${INK}" stroke-width="3"/>${glyph}${labelEl}`;
   });
 
   const svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" class="jm-svg" xmlns="http://www.w3.org/2000/svg">
-    <path d="${beyond}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/>
-    <path d="${travelled}" fill="none" stroke="#7ee08a" stroke-width="4" stroke-linecap="round"/>
+    <path d="${beyond}" fill="none" stroke="#8b8fae" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/>
+    <path d="${travelled}" fill="none" stroke="#2fae58" stroke-width="5" stroke-linecap="round"/>
     ${parts.join('')}
   </svg>`;
 
   overlay.innerHTML = `
     <div class="modal jm-modal">
       <h2>${t.journey}</h2>
-      <div class="dim" style="margin:-6px 0 8px">${t.reached}: ${view.reachedCount}/${zones}</div>
+      <div class="dim" style="margin:-8px 0 8px">${t.reached}: ${view.reachedCount}/${zones}</div>
       <div class="jm-scroll">${svg}</div>
       <div class="modal-actions"><button id="z-close">${t.close}</button></div>
     </div>`;
