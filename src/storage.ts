@@ -13,6 +13,7 @@ export interface Save {
   best: number;
   muted: boolean;
   dailyBest?: { key: string; score: number };
+  todayBest?: { key: string; score: number }; // best free run of one day; local only
   name?: string;
   onboarded?: boolean;
   lang?: 'tr' | 'en' | 'system';
@@ -34,10 +35,10 @@ function read(): Save {
     if (!raw) return { best: 0, muted: false };
     const v = JSON.parse(raw) as Partial<Save>;
     const save: Save = { best: count(v.best) ?? 0, muted: v.muted === true };
-    const db = v.dailyBest;
-    const dailyScore = db && typeof db === 'object' ? count(db.score) : undefined;
-    if (db && typeof db.key === 'string' && dailyScore !== undefined) {
-      save.dailyBest = { key: db.key, score: dailyScore };
+    for (const field of ['dailyBest', 'todayBest'] as const) {
+      const db = v[field];
+      const score = db && typeof db === 'object' ? count(db.score) : undefined;
+      if (db && typeof db.key === 'string' && score !== undefined) save[field] = { key: db.key, score };
     }
     if (typeof v.name === 'string') save.name = v.name;
     if (v.onboarded === true) save.onboarded = true;
@@ -80,10 +81,20 @@ export function saveMuted(muted: boolean): void {
   write({ ...read(), muted });
 }
 
-export function saveDailyBest(key: string, score: number): void {
+function saveDayBest(field: 'dailyBest' | 'todayBest', key: string, score: number): void {
   const s = read();
-  const prior = s.dailyBest?.key === key ? s.dailyBest.score : 0;
-  write({ ...s, dailyBest: { key, score: Math.max(score, prior) } });
+  const prior = s[field]?.key === key ? s[field].score : 0;
+  write({ ...s, [field]: { key, score: Math.max(score, prior) } });
+}
+
+/** Best score on the daily course of day `key`. */
+export function saveDailyBest(key: string, score: number): void {
+  saveDayBest('dailyBest', key, score);
+}
+
+/** Best free run of day `key`. */
+export function saveTodayBest(key: string, score: number): void {
+  saveDayBest('todayBest', key, score);
 }
 
 export function saveName(name: string): void {

@@ -1,5 +1,5 @@
 import { TUNING, type Platform, type World } from '../game/types';
-import { phantomVisible } from '../game/sim';
+import { phantomVisible, metersOf } from '../game/sim';
 import { ZONES, zoneIndexAt, zoneProgress } from '../game/zones';
 import { particleAt, easeOutPulse, platformPalette, shakeOffset, ballScale, landingFoot, LAND_SQUASH, type Particle } from './fx';
 
@@ -26,6 +26,11 @@ const PLATFORM_COLORS: Record<Platform['kind'], string> = {
   phantom: '#e08ad0',
 };
 
+export interface RecordLine {
+  meters: number;
+  label: string;
+}
+
 export function createRenderer(canvas: HTMLCanvasElement): {
   resize(): void;
   draw(world: World, alpha?: number): void;
@@ -34,6 +39,8 @@ export function createRenderer(canvas: HTMLCanvasElement): {
   burst(x: number, y: number, kind: 'dust' | 'spring' | 'break' | 'boost' | 'stomp', time: number): void;
   crumble(x: number, y: number, w: number, time: number): void;
   shake(amp: number, time: number): void;
+  /** Heights to beat in this run, in on-screen meters; a passed one disappears. */
+  setRecordLines(lines: RecordLine[]): void;
 } {
   const ctx = canvas.getContext('2d')!;
   let viewH = 700;
@@ -53,6 +60,7 @@ export function createRenderer(canvas: HTMLCanvasElement): {
   let shakeAmp = 0;
   let shakeStart = -1;
   let lastDrawTime = 0;
+  let recordLines: RecordLine[] = [];
 
   function resize(): void {
     const parent = canvas.parentElement!;
@@ -343,6 +351,28 @@ export function createRenderer(canvas: HTMLCanvasElement): {
 
     drawDecor(world, camY);
 
+    for (const line of recordLines) {
+      // stomp points count toward the score, so each one brings the line closer
+      const y = world.startY - (line.meters - world.stompBonus) * 10 - camY;
+      if (metersOf(world) >= line.meters || y < 0 || y > viewH) continue;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(TUNING.viewWidth, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.textAlign = 'left';
+      ctx.font = '700 13px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(10, 16, 32, 0.55)';
+      ctx.beginPath();
+      ctx.roundRect(6, y - 22, ctx.measureText(line.label).width + 14, 18, 9);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(line.label, 13, y - 8.5);
+    }
+
     const zt = ZONES[zoneIndexAt(world.maxAltitude / 10)]!.top;
     for (const p of world.platforms) drawPlatform(p, camY, world.time, zt);
 
@@ -413,6 +443,17 @@ export function createRenderer(canvas: HTMLCanvasElement): {
         ctx.beginPath();
         ctx.moveTo(ex - 6, ey + 7);
         ctx.lineTo(ex + 6, ey + 7);
+        ctx.stroke();
+      }
+    }
+
+    // what ended the run: ring it while the game-over poster waits
+    if (world.killer) {
+      ctx.strokeStyle = '#ff5a6e';
+      ctx.lineWidth = 4;
+      for (const ox of [0, -TUNING.viewWidth, TUNING.viewWidth]) {
+        ctx.beginPath();
+        ctx.arc(world.killer.x + ox, world.killer.y - camY, TUNING.enemyR + 10, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
@@ -498,5 +539,8 @@ export function createRenderer(canvas: HTMLCanvasElement): {
     burst,
     crumble,
     shake,
+    setRecordLines(lines) {
+      recordLines = lines;
+    },
   };
 }

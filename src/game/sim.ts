@@ -98,6 +98,7 @@ export function createWorld(rng: Rng, viewHeight: number, gentleStart = false): 
     startY,
     maxAltitude: 0,
     over: false,
+    killer: null,
     nextSpawnY: start.y,
     lastChain: start,
     sideSprings: gentleStart,
@@ -262,6 +263,7 @@ export function step(world: World, targetX: number, rng: Rng): void {
       registerStomp(world, e);
     } else if (bodyHit && p.graceT === 0 && !p.shield) {
       world.over = true;
+      world.killer = { x: e.x, y: e.y };
       world.events.push('gameover');
     }
   }
@@ -301,6 +303,7 @@ export function step(world: World, targetX: number, rng: Rng): void {
  */
 export function revive(world: World): void {
   world.over = false;
+  world.killer = null;
   const p = world.player;
   p.y = world.cameraY + world.viewHeight * 0.5; // mid-view, above the death line
   p.prevY = p.y; // collapse interpolation so the render doesn't streak from the old position

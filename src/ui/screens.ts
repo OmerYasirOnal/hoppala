@@ -1,8 +1,9 @@
 import type { GameMode } from '../platform/bridge';
+import type { Goal } from './next-goal';
 
 const STRINGS = {
   tr: {
-    title: 'Hoppala', play: 'Başla', again: 'Tekrar', share: 'Paylaş', best: 'Rekor', record: 'Yeni rekor!',
+    title: 'Hoppala', play: 'Başla', again: 'Tekrar', share: 'Paylaş', best: 'Rekor', record: 'Yeni rekor!', today: 'Bugün', goal_record: 'Rekora {m} m kaldı', goal_zone: 'Sonraki bölgeye {m} m kaldı',
     copied: 'Kopyalandı!', hint: 'Sürükleyerek yönlendir', free: 'Serbest', daily: 'Günlük', dailyPlay: 'Bugünün parkuru', signIn: 'Sıralama için Game Center’a giriş yap', dailyBest: 'Günün rekoru',
     leaderboard: 'Sıralama', global: 'Global', rank: 'Sıralaman', players: 'oyuncu', syncPending: 'senkron bekliyor',
     settings: 'Ayarlar', sound: 'Ses', music: 'Müzik', haptics: 'Titreşim', language: 'Dil', system: 'Sistem', nickname: 'Takma ad',
@@ -18,7 +19,7 @@ const STRINGS = {
     pause: 'Durdur', resume: 'Devam', mainMenu: 'Ana menü', paused: 'Durduruldu',
   },
   en: {
-    title: 'Hoppala', play: 'Play', again: 'Again', share: 'Share', best: 'Best', record: 'New record!',
+    title: 'Hoppala', play: 'Play', again: 'Again', share: 'Share', best: 'Best', record: 'New record!', today: 'Today', goal_record: '{m} m to your best', goal_zone: '{m} m to the next zone',
     copied: 'Copied!', hint: 'Drag to steer', free: 'Free', daily: 'Daily', dailyPlay: "Today's course", signIn: 'Sign in to Game Center for rankings', dailyBest: "Today's best",
     leaderboard: 'Leaderboard', global: 'Global', rank: 'Your rank', players: 'players', syncPending: 'sync pending',
     settings: 'Settings', sound: 'Sound', music: 'Music', haptics: 'Haptics', language: 'Language', system: 'System', nickname: 'Nickname',
@@ -71,7 +72,7 @@ export function createUI(
   handlers: { onPlay(mode: GameMode): void; onShare(): void; onToggleMute(): boolean; hasLeaderboard(): boolean; onLeaderboard(): void; onSettings(): void; onZones(): void; onPause(): void; onMainMenu(): void },
 ): {
   showMenu(best: number, dailyBest: number, rank?: string): void;
-  showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, bestCombo?: number, onRevive?: (() => void) | null, rewarded?: boolean): void;
+  showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, bestCombo?: number, onRevive?: (() => void) | null, rewarded?: boolean, goal?: Goal | null): void;
   setRank(rank: string): void;
   showHud(daily?: { day: number }): void;
   setScore(m: number): void;
@@ -189,7 +190,7 @@ export function createUI(
     });
   }
 
-  function showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, bestCombo = 0, onRevive?: (() => void) | null, rewarded = false): void {
+  function showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, bestCombo = 0, onRevive?: (() => void) | null, rewarded = false, goal: Goal | null = null): void {
     clearCombo();
     pauseBtn.classList.add('hidden');
     hud.classList.add('hidden');
@@ -199,9 +200,10 @@ export function createUI(
         : daily
           ? `<div class="sub">${t.dailyBest}: ${daily.best} m</div>`
           : `<div class="sub">${t.best}: ${best} m</div>`;
+      const goalLine = goal ? `<div class="sub goal">${t[`goal_${goal.kind}`].replace('{m}', String(goal.meters))}</div>` : '';
       const rankLine = '<div id="run-rank" class="sub"></div>';
       const comboLine = bestCombo >= 2 ? `<div class="sub">${t.bestCombo}: ×${bestCombo}</div>` : '';
-      poster.innerHTML = `<div class="score-big">${score} m</div>${subLine}${rankLine}${comboLine}`;
+      poster.innerHTML = `<div class="score-big">${score} m</div>${subLine}${goalLine}${rankLine}${comboLine}`;
       const actions = document.createElement('div');
       actions.className = 'poster-actions';
       actions.append(button(t.again, false, () => handlers.onPlay(daily ? 'daily' : 'free')));

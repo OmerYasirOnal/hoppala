@@ -5,11 +5,11 @@ import { mulberry32, type Rng } from './core/rng';
 import { createWorld, step, revive, steerScale, metersOf } from './game/sim';
 import { TUNING, type World } from './game/types';
 import { attachDrag } from './input/drag';
-import { createRenderer } from './render/renderer';
+import { createRenderer, type RecordLine } from './render/renderer';
 import { createSfx } from './audio/sfx';
 import { createMusic } from './audio/music';
 import { createUI, t } from './ui/screens';
-import { loadSave, saveBest, saveMuted, saveDailyBest, saveSensitivity, saveMaxZone } from './storage';
+import { loadSave, saveBest, saveMuted, saveDailyBest, saveTodayBest, saveSensitivity, saveMaxZone } from './storage';
 import { dayNumber, dateKey, runIdentity, type RunIdentity } from './core/daily';
 import { bridge, setHapticsEnabled, type GameMode } from './platform/bridge';
 import { drain } from './online/queue';
@@ -24,6 +24,7 @@ import { ZONES, zoneIndexAt, zoneProgress } from './game/zones';
 import { renderZones } from './ui/zones';
 import { eligibleForAd } from './ui/ad';
 import { shouldOfferRevive } from './ui/revive-policy';
+import { nextGoal } from './ui/next-goal';
 import { shouldRequestReview, isHappyMoment, recordLaunch, recordGame, markRequested } from './ui/review-policy';
 import { loadReview, saveReview } from './storage';
 
@@ -93,6 +94,7 @@ let firstRun = !save.onboarded;
 let mode: GameMode = 'free';
 /** Snapshot of the daily run's identity, captured once at play start. Null in free mode. */
 let runId: RunIdentity | null = null;
+let runDay = ''; // date key at play start: a run past midnight still counts for the day it began
 /** Baseline this run's in-progress record blip and game-over isRecord are compared against. */
 let runBestBaseline = 0;
 
@@ -100,6 +102,15 @@ const dailyBestFor = (key: string): number => {
   const save = loadSave();
   return save.dailyBest?.key === key ? save.dailyBest!.score : 0;
 };
+
+/** The record and today's best as lines in the course: the daily course has only its own best of the day. */
+function recordLines(): RecordLine[] {
+  const today = loadSave().todayBest;
+  const lines = mode === 'daily'
+    ? [{ meters: runBestBaseline, label: t.today }]
+    : [{ meters: best, label: t.best }, { meters: today?.key === runDay ? today.score : 0, label: t.today }];
+  return lines.filter((l, i) => l.meters > 0 && (i === 0 || l.meters < lines[0]!.meters));
+}
 
 const meters = () => metersOf(world);
 
@@ -170,6 +181,7 @@ const ui = createUI(uiRoot, {
     applyMusic();
     mode = m;
     const now = new Date();
+    runDay = dateKey(now);
     if (m === 'daily') {
       runId = runIdentity(now);
       runBestBaseline = dailyBestFor(runId.key);
@@ -180,6 +192,7 @@ const ui = createUI(uiRoot, {
     const seed = m === 'daily' ? runId!.seed : Date.now() >>> 0;
     rng = mulberry32(seed);
     world = createWorld(rng, renderer.viewHeight(), m === 'free');
+    renderer.setRecordLines(recordLines());
     overGen++;
     drag.reset(TUNING.viewWidth / 2);
     landed = false;
@@ -343,6 +356,9 @@ async function doRevive(gen: number): Promise<void> {
   }
 }
 
+/** How long the enemy that ended the run stays in view before the game-over poster. */
+const KILLER_HOLD_MS = 400;
+
 /** Delay so the game-over record/zone celebration has landed before the OS sheet appears. */
 const REVIEW_DELAY_MS = 1200;
 
@@ -427,23 +443,30 @@ const loop = createLoop({
         best = m;
         saveBest(best);
       }
+      if (mode === 'free') saveTodayBest(runDay, m);
       if (mode === 'daily' && runId && isRecord) saveDailyBest(runId.key, m);
       bridge.submitScore(m, mode, runId?.day);
       const board = boardForRun(mode, runId?.key);
-      const daily = mode === 'daily' && runId ? { day: runId.day, best: Math.max(runBestBaseline, m) } : undefined;
-      const ready = eligibleForAd(mode, runBestBaseline, m) && !!bridge.isRewardedAdReady?.();
-      const offer = shouldOfferRevive(mode, revivesUsed, isNative, ready);
-      ui.showGameOver(m, best, isRecord, daily, world.maxCombo,
-        offer ? () => void doRevive(gen) : null, isNative);
-      maybeRequestReview(gen, isHappyMoment(isRecord, runBestBaseline, runNewZone));
       online.submit(board, m);
       if (mode === 'free' && isRecord) online.pushBest(m);
-      if (online.enabled() && online.name()) {
-        void online.myRank(board, m).then((r) => {
-          if (gen !== overGen || playing || !r) return;
-          ui.setRank(formatRank(r, uiLang));
-        });
-      }
+      const showOver = (): void => {
+        if (gen !== overGen || playing) return; // left for the menu meanwhile
+        const daily = mode === 'daily' && runId ? { day: runId.day, best: Math.max(runBestBaseline, m) } : undefined;
+        const ready = eligibleForAd(mode, runBestBaseline, m) && !!bridge.isRewardedAdReady?.();
+        const offer = shouldOfferRevive(mode, revivesUsed, isNative, ready);
+        ui.showGameOver(m, best, isRecord, daily, world.maxCombo,
+          offer ? () => void doRevive(gen) : null, isNative, nextGoal(m, runBestBaseline));
+        maybeRequestReview(gen, isHappyMoment(isRecord, runBestBaseline, runNewZone));
+        if (online.enabled() && online.name()) {
+          void online.myRank(board, m).then((r) => {
+            if (gen !== overGen || playing || !r) return;
+            ui.setRank(formatRank(r, uiLang));
+          });
+        }
+      };
+      // a fall explains itself; an enemy stays ringed for a moment before the poster covers it
+      if (world.killer) setTimeout(showOver, KILLER_HOLD_MS);
+      else showOver();
     }
   },
   render: (alpha) => renderer.draw(world, alpha),

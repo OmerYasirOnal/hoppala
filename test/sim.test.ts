@@ -313,6 +313,9 @@ describe('v1.4 enemies', () => {
     expect(w.over).toBe(true);
     expect(w.events).toContain('gameover');
     expect(w.enemies[0]!.dead).toBe(false);
+    expect(w.killer).toEqual({ x: 200, y: 0 });
+    revive(w);
+    expect(w.killer).toBeNull();
   });
 
   it.each(['spring', 'jetpack'])('a %s launch passes enemies until its top, without killing them for points', (how) => {

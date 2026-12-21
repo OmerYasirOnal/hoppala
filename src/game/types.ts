@@ -119,6 +119,7 @@ export interface World {
   startY: number;
   maxAltitude: number; // px climbed
   over: boolean;
+  killer: { x: number; y: number } | null; // the enemy that ended the run; null after a fall
   nextSpawnY: number; // y of the highest platform placed so far
   lastChain: Platform; // highest main-chain platform placed so far
   sideSprings: boolean; // free runs only: optional narrow springs opposite the chain's path

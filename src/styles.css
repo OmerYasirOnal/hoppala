@@ -66,6 +66,7 @@ html, body { height: 100%; background: #0b1220; overscroll-behavior: none; }
 #ui .stat-chip { opacity: 0.8; font-size: 13px; margin-top: 2px; text-align: center; }
 #ui .score-big { font-size: 34px; font-weight: 800; }
 #ui .sub { opacity: 0.8; font-size: 15px; }
+#ui .goal { opacity: 1; color: #ffd23e; font-weight: 700; }
 #ui button {
   pointer-events: auto; border: 0; border-radius: 999px;
   padding: 12px 32px; font-size: 17px; font-weight: 700; cursor: pointer;

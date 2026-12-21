@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadSave, saveBest, saveMuted, saveDailyBest, saveName, saveOnboarded, saveLang, saveHaptics, resetSave, toCloudSave, writeCloudSave, saveSensitivity, saveMaxZone } from '../src/storage';
+import { loadSave, saveBest, saveMuted, saveDailyBest, saveTodayBest, saveName, saveOnboarded, saveLang, saveHaptics, resetSave, toCloudSave, writeCloudSave, saveSensitivity, saveMaxZone } from '../src/storage';
 
 function mockLocalStorage(store: Record<string, string> = {}) {
   vi.stubGlobal('localStorage', {
@@ -90,6 +90,17 @@ describe('storage guards', () => {
     saveDailyBest('2026-07-03', 10);
     expect(loadSave().dailyBest).toEqual({ key: '2026-07-03', score: 10 });
   });
+});
+
+it('keeps the best free run of the day apart from the daily course, and starts over the next day', () => {
+  vi.unstubAllGlobals();
+  mockLocalStorage();
+  saveDailyBest('2026-12-22', 90);
+  saveTodayBest('2026-12-22', 50);
+  saveTodayBest('2026-12-22', 40);
+  expect(loadSave()).toMatchObject({ dailyBest: { score: 90 }, todayBest: { key: '2026-12-22', score: 50 } });
+  saveTodayBest('2026-12-23', 5);
+  expect(loadSave().todayBest).toEqual({ key: '2026-12-23', score: 5 });
 });
 
 describe('storage v1.2 extensions', () => {
