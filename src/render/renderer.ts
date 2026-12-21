@@ -212,23 +212,30 @@ export function createRenderer(canvas: HTMLCanvasElement): {
     }
     if (stage >= 2) {
       for (const side of [-1, 1]) {
-        const cx = x + side * r * 0.72;
+        const cx = x + side * (r + 1);
         const flame = boosting ? 16 + Math.sin(renderTime * 60) * 4 : 0;
         if (flame > 0) {
           ctx.fillStyle = '#ff9f43';
           ctx.beginPath();
-          ctx.moveTo(cx - 4, y + r + 3);
-          ctx.lineTo(cx + 4, y + r + 3);
-          ctx.lineTo(cx, y + r + 3 + flame);
+          ctx.moveTo(cx - 4, y + r);
+          ctx.lineTo(cx + 4, y + r);
+          ctx.lineTo(cx, y + r + flame);
           ctx.fill();
         }
         ctx.fillStyle = '#e4e9f5';
         ctx.beginPath();
-        ctx.roundRect(cx - 5, y - 2, 10, r + 5, 4);
+        ctx.roundRect(cx - 5, y - 6, 10, r + 4, 2);
         ctx.fill();
-        ctx.fillStyle = '#ff5a6e';
+        ctx.fillStyle = '#ff5a6e'; // nose and fin
         ctx.beginPath();
-        ctx.roundRect(cx - 5, y + r - 2, 10, 5, 2);
+        ctx.moveTo(cx - 5, y - 6);
+        ctx.quadraticCurveTo(cx - 3, y - 13, cx, y - 16);
+        ctx.quadraticCurveTo(cx + 3, y - 13, cx + 5, y - 6);
+        ctx.closePath();
+        ctx.moveTo(cx + side * 5, y + 4);
+        ctx.lineTo(cx + side * 10, y + r + 1);
+        ctx.lineTo(cx + side * 5, y + r - 2);
+        ctx.closePath();
         ctx.fill();
       }
       // charge gauge: one light per counted platform, over the head
@@ -239,7 +246,7 @@ export function createRenderer(canvas: HTMLCanvasElement): {
         ctx.strokeStyle = 'rgba(28, 28, 40, 0.5)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.arc(x + Math.cos(a) * (r + 11), y + Math.sin(a) * (r + 11), lit ? 3.4 : 2.6, 0, Math.PI * 2);
+        ctx.arc(x + Math.cos(a) * (r + 14), y + Math.sin(a) * (r + 14), lit ? 3.4 : 2.6, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
