@@ -314,6 +314,29 @@ describe('v1.4 enemies', () => {
     expect(w.enemies[0]!.dead).toBe(false);
   });
 
+  it.each(['spring', 'jetpack'])('a %s launch passes enemies until its top, without killing them for points', (how) => {
+    const w = world();
+    if (how === 'spring') {
+      w.platforms = [plat({ kind: 'spring', y: w.player.y + TUNING.playerR + 1 })];
+      w.player.vy = 300;
+    } else w.pickups = [{ id: 97, x: w.player.x, y: w.player.y, taken: false }];
+    const drive = () => { w.platforms = w.platforms.filter((p) => p.id === 999); step(w, 200, mulberry32(63)); };
+    while (!w.player.shield) drive();
+    let rising = 0;
+    while (w.player.boostT > 0 || w.player.vy < -TUNING.gravity * TUNING.dt) {
+      // an enemy on the player at every single step of the way up, once the boost is over
+      if (w.player.boostT === 0) w.enemies = [enemy({ x: 200, y: w.player.y - 10 })];
+      drive();
+      expect(w.over).toBe(false);
+      rising++;
+    }
+    expect(rising).toBeGreaterThan(30);
+    expect(w.stompBonus).toBe(0);
+    w.enemies = [enemy({ x: 200, y: w.player.y - 10 })]; // past the top the usual rule is back
+    drive();
+    expect(w.over).toBe(true);
+  });
+
   it('a jetpack boost plows through enemies without dying', () => {
     const w = world();
     w.platforms = [];
@@ -450,7 +473,7 @@ describe('revive', () => {
     expect(w.over).toBe(false);
   });
 
-  it('ends the grace after the coast, and a jetpack pickup never grants it', () => {
+  it('ends the grace after the coast', () => {
     const rng = mulberry32(5);
     const w = createWorld(rng, VIEW_H);
     w.over = true;
@@ -461,12 +484,6 @@ describe('revive', () => {
     w.enemies = [{ id: 98, x: w.player.x, y: w.player.y, baseX: w.player.x, amp: 0, speed: 0, phase: 0, dead: false }];
     step(w, w.player.x, rng);
     expect(w.over).toBe(true);
-
-    const v = createWorld(mulberry32(6), VIEW_H);
-    v.pickups = [{ id: 97, x: v.player.x, y: v.player.y, taken: false }];
-    step(v, v.player.x, rng);
-    expect(v.player.boostT).toBeGreaterThan(0);
-    expect(v.player.graceT).toBe(0);
   });
 
   it('does not immediately die again after reviving (boost carries it back)', () => {

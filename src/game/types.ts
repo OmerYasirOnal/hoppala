@@ -53,6 +53,7 @@ export interface Player {
   prevY: number;
   boostT: number; // remaining jetpack time; 0 = normal physics
   graceT: number; // revive only: remaining time enemy contact can't end the run
+  shield: boolean; // launched (spring, jetpack): enemies can't end the run until the top of the flight
 }
 
 export interface Pickup {

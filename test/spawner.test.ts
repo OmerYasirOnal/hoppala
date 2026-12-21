@@ -26,13 +26,13 @@ describe('difficultyAt', () => {
     }
   });
 
-  it('introduces kinds at the spec altitudes (spring ~800, moving ~1500, crumbling ~3000)', () => {
+  it('introduces kinds at the spec altitudes (spring 800, moving 1000, crumbling 4500)', () => {
     expect(difficultyAt(700).springRatio).toBe(0);
     expect(difficultyAt(900).springRatio).toBeGreaterThan(0);
-    expect(difficultyAt(1400).movingRatio).toBe(0);
-    expect(difficultyAt(2000).movingRatio).toBeGreaterThan(0);
-    expect(difficultyAt(2900).crumblingRatio).toBe(0);
-    expect(difficultyAt(4000).crumblingRatio).toBeGreaterThan(0);
+    expect(difficultyAt(999).movingRatio).toBe(0);
+    expect(difficultyAt(1100).movingRatio).toBeGreaterThan(0);
+    expect(difficultyAt(4499).crumblingRatio).toBe(0);
+    expect(difficultyAt(4600).crumblingRatio).toBeGreaterThan(0);
   });
 });
 
@@ -73,9 +73,9 @@ describe('nextPlatform', () => {
 });
 
 describe('phantom difficulty', () => {
-  it('ramps phantomRatio monotonically from 5000px, capped at 0.25', () => {
-    expect(difficultyAt(4900).phantomRatio).toBe(0);
-    expect(difficultyAt(6000).phantomRatio).toBeGreaterThan(0);
+  it('ramps phantomRatio monotonically from 7000px, capped at 0.25', () => {
+    expect(difficultyAt(6999).phantomRatio).toBe(0);
+    expect(difficultyAt(7100).phantomRatio).toBeGreaterThan(0);
     let prev = 0;
     for (let a = 0; a <= 20000; a += 500) {
       const r = difficultyAt(a).phantomRatio;
@@ -117,10 +117,10 @@ describe('spawnExtras', () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it('never spawns phantoms below the 5000px onset', () => {
+  it('never spawns phantoms below the 7000px onset', () => {
     const rng = mulberry32(6);
     for (let i = 0; i < 300; i++) {
-      expect(spawnExtras(main(-150), 0, 4000, rng, i, i).phantom).toBeNull();
+      expect(spawnExtras(main(-150), 0, 6900, rng, i, i).phantom).toBeNull();
     }
   });
 
@@ -151,9 +151,9 @@ describe('spawnExtras', () => {
 describe('enemy spawning', () => {
   const main = (y: number) => ({ id: 1, kind: 'static' as const, x: 200, y, w: 68, baseX: 200, amp: 0, speed: 0, phase: 0, broken: false });
 
-  it('ramps enemyRatio from 1000px, capped at 0.15', () => {
-    expect(difficultyAt(900).enemyRatio).toBe(0);
-    expect(difficultyAt(2000).enemyRatio).toBeGreaterThan(0);
+  it('ramps enemyRatio from 2500px, capped at 0.15', () => {
+    expect(difficultyAt(2499).enemyRatio).toBe(0);
+    expect(difficultyAt(2600).enemyRatio).toBeGreaterThan(0);
     let prev = 0;
     for (let a = 0; a <= 20000; a += 500) {
       const r = difficultyAt(a).enemyRatio;
@@ -163,10 +163,10 @@ describe('enemy spawning', () => {
     }
   });
 
-  it('never spawns enemies below the 1000px onset', () => {
+  it('never spawns enemies below the 2500px onset', () => {
     const rng = mulberry32(6);
     for (let i = 0; i < 300; i++) {
-      expect(spawnExtras(main(-150), 0, 500, rng, i, i, i).enemy).toBeNull();
+      expect(spawnExtras(main(-150), 0, 2400, rng, i, i, i).enemy).toBeNull();
     }
   });
 

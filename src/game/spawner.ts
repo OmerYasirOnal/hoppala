@@ -19,18 +19,18 @@ const BOOST_MIN_ALTITUDE = 2000;
 const PHANTOM_OFFSET_MIN = 0.35;
 const PHANTOM_OFFSET_SPAN = 0.3;
 
-/** Altitude-driven difficulty. Monotonic by construction; every gap ≤ MAX_GAP. */
+/** Altitude-driven difficulty: one new hazard per zone (moving, enemies, crumbling, phantoms). Monotonic by construction; every gap ≤ MAX_GAP. */
 export function difficultyAt(altitude: number): Difficulty {
   const a = Math.max(0, altitude);
   const gapMax = Math.min(MAX_GAP, 90 + a * 0.011);
   const gapMin = Math.min(gapMax * 0.55, 60 + a * 0.004);
-  const movingRatio = a < 1500 ? 0 : Math.min(0.35, ((a - 1500) / 6500) * 0.35);
-  const crumblingRatio = a < 3000 ? 0 : Math.min(0.3, ((a - 3000) / 7000) * 0.3);
+  const movingRatio = a < 1000 ? 0 : Math.min(0.35, ((a - 1000) / 6500) * 0.35);
+  const crumblingRatio = a < 4500 ? 0 : Math.min(0.3, ((a - 4500) / 7000) * 0.3);
   const springRatio = a < 800 ? 0 : 0.06;
   const platformW = Math.max(56, TUNING.platformW - a * 0.0012);
   const moveSpeed = 1.2 + Math.min(1.8, a * 0.0002);
-  const phantomRatio = a < 5000 ? 0 : Math.min(0.25, ((a - 5000) / 10000) * 0.25);
-  const enemyRatio = a < 1000 ? 0 : Math.min(0.15, ((a - 1000) / 8000) * 0.15);
+  const phantomRatio = a < 7000 ? 0 : Math.min(0.25, ((a - 7000) / 10000) * 0.25);
+  const enemyRatio = a < 2500 ? 0 : Math.min(0.15, ((a - 2500) / 8000) * 0.15);
   return { gapMin, gapMax, movingRatio, crumblingRatio, springRatio, platformW, moveSpeed, phantomRatio, enemyRatio };
 }
 

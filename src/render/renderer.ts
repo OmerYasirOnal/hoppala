@@ -196,8 +196,8 @@ export function createRenderer(canvas: HTMLCanvasElement): {
     const foot = landingFoot(py + r, landFoot, pulse);
     const y = foot - r * sy - camY;
     const blinking = time % 3.5 < 0.12;
-    // revive grace after the boost: a soft shimmer says enemies can't hurt yet
-    const grace = world.player.graceT > 0 && world.player.boostT === 0;
+    // launched, or coasting after a revive: a soft shimmer says enemies can't hurt yet
+    const grace = (world.player.shield || world.player.graceT > 0) && world.player.boostT === 0;
     ctx.globalAlpha = grace ? 0.65 + 0.35 * Math.cos(renderTime * 25) : 1;
     for (const ox of [0, -TUNING.viewWidth, TUNING.viewWidth]) {
       const x = px + ox;

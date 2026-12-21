@@ -66,6 +66,7 @@ export function createWorld(rng: Rng, viewHeight: number, gentleStart = false): 
       prevY: startY,
       boostT: 0,
       graceT: 0,
+      shield: false,
     },
     platforms: [start],
     pickups: [],
@@ -152,6 +153,7 @@ export function step(world: World, targetX: number, rng: Rng): void {
     p.vy += TUNING.gravity * dt;
     p.y += p.vy * dt;
   }
+  if (p.boostT === 0 && p.vy >= 0) p.shield = false; // past the top of the launch
   const footAfter = p.y + TUNING.playerR;
 
   // moving platforms oscillate
@@ -179,6 +181,7 @@ export function step(world: World, targetX: number, rng: Rng): void {
       p.y = hit.y - TUNING.playerR;
       if (hit.kind === 'spring') {
         p.vy = TUNING.bounceVy * TUNING.springMultiplier;
+        p.shield = true; // the launch outruns the view: an enemy up there is a death nobody could see coming
         world.events.push('spring');
       } else {
         p.vy = TUNING.bounceVy;
@@ -203,12 +206,13 @@ export function step(world: World, targetX: number, rng: Rng): void {
     if (dx * dx + dy * dy <= rr * rr) {
       pk.taken = true;
       p.boostT = TUNING.boostDuration;
+      p.shield = true;
       world.events.push('boost');
     }
   }
 
   // enemies: stomp (foot swept onto the top while falling) kills + bounces; an active boost
-  // plows through; any other body contact ends the run. Foot-sweep (not an end-position point
+  // plows through; a shielded launch passes by (no kill, no points); any other body contact ends the run. Foot-sweep (not an end-position point
   // test) so a fast fall can't tunnel and a same-step platform bounce can't mask a valid stomp.
   for (const e of world.enemies) {
     if (e.dead || world.over) continue;
@@ -230,7 +234,7 @@ export function step(world: World, targetX: number, rng: Rng): void {
       p.vy = TUNING.stompVy;
       world.events.push('stomp');
       registerStomp(world, e);
-    } else if (bodyHit && p.graceT === 0) {
+    } else if (bodyHit && p.graceT === 0 && !p.shield) {
       world.over = true;
       world.events.push('gameover');
     }
@@ -272,6 +276,7 @@ export function revive(world: World): void {
   // the flight keeps rising after the boost; a player still reaching for the screen must not
   // meet an enemy the moment the boost ends
   p.graceT = TUNING.boostDuration + TUNING.reviveGrace;
+  p.shield = true;
   world.events = []; // don't replay the 'gameover' event
   world.stompFx = [];
   world.breakFx = [];
