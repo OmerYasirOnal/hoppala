@@ -58,8 +58,8 @@ export function wordmark(name: string): string {
   const n = [...name].length;
   const list = (even: number, odd: number, first = even): string => Array.from({ length: n }, (_, i) => (i === 0 ? first : i % 2 ? odd : even)).join(' ');
   const text = (extra: string): string =>
-    `<text x="130" text-anchor="middle" dy="${list(-6, 6, -3)}" rotate="${list(-3, 3)}" ${extra}>${name}</text>`;
-  return `<h1 class="wordmark" aria-label="${name}"><svg viewBox="0 0 260 74" aria-hidden="true">
+    `<text x="131.5" text-anchor="middle" letter-spacing="3" dy="${list(-6, 6, -3)}" rotate="${list(-3, 3)}" ${extra}>${name}</text>`;
+  return `<h1 class="wordmark" aria-label="${name}"><svg viewBox="-4 0 268 80" aria-hidden="true">
 <g stroke="${INK}" stroke-width="11" stroke-linejoin="round" fill="${INK}">${text('y="59"')}</g>
 <g stroke="${INK}" stroke-width="11" stroke-linejoin="round" fill="${COLORS.body}" paint-order="stroke">${text('y="54"')}</g></svg></h1>`;
 }

@@ -17,6 +17,7 @@ html, body { height: 100%; background: #46b2e2; overscroll-behavior: none; }
   height: 100dvh; background: var(--ink); /* the letterbox on wide screens */
   touch-action: none; user-select: none; -webkit-user-select: none;
 }
+body:has(#ui:empty) #app { background: none; } /* before the first frame: the sky, not the letterbox */
 #game { display: block; }
 #ui {
   /* same width as the canvas (see renderer resize): wide screens letterbox the game */
@@ -97,7 +98,7 @@ html, body { height: 100%; background: #46b2e2; overscroll-behavior: none; }
 @keyframes poster-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
 .poster.enter { animation: poster-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .wordmark { width: 250px; max-width: 100%; font-size: 58px; font-weight: 900; line-height: 0; }
-.wordmark svg { width: 100%; font-family: var(--round); }
+.wordmark svg { width: 100%; overflow: visible; font-family: var(--round); }
 .tagline { color: var(--soft); font-size: 14px; font-weight: 600; }
 .mascot { width: 134px; height: 116px; overflow: visible; }
 .mascot-shadow { fill: var(--ink); opacity: 0.22; }
@@ -221,7 +222,7 @@ html, body { height: 100%; background: #46b2e2; overscroll-behavior: none; }
 #guide a { margin: 0 8px; }
 html[lang="tr"] #guide [lang="en"], html[lang="en"] #guide [lang="tr"],
 body:has(#ui > .panel):not(:has(.poster.menu)) #guide, body:has(.modal-overlay) #guide,
-body:has(.panel.hidden) #guide, html.native #guide { display: none; }
+body:has(.panel.hidden) #guide, body:has(#ui:empty) #guide, html.native #guide { display: none; }
 
 /* ---- small and sideways phones ---- */
 @media (max-height: 700px) {
