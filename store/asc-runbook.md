@@ -79,8 +79,17 @@
   Before a build: run a normal `pnpm install` with pnpm 10, then `cap sync` for both platforms
   (the review plugin was only copied into node_modules here). Daily courses change with this
   version, so release near a day change. Store texts are ready in metadata.md and
-  play/listing.md; screenshots are not.
+  play/listing.md; pictures came with the sticker look below.
   Not verified: real players and devices, the review sheet, Game Center signed in, Android.
+- 2026-12-22 sticker look on local branch `feat/2026-12-22-cikartma` (from `fc134d3`, not pushed; contains everything above).
+  Design, measurements and open points: docs/specs/2026-12-22-hoppala-sticker-look-design.md.
+  New art, UI family, icons, launch screens and store pictures; softer bounce (switch back with
+  `BOUNCE` in src/audio/sfx.ts); engine sound as long as the flight. Gameplay unchanged: 1000-seed bot
+  results are identical. 225 tests, TypeScript, production build, 30 KB gzip core.
+  Seen on Chromium, WebKit (390x844, 320x568, iPad, sideways), iOS 27 simulator and Android 16
+  emulator (Debug, sample ads, Firebase off, review plugin left out of the Android test copy).
+  Look at on a device: the iOS launch picture (the simulator shows launch screens black, old one
+  included; the storyboard itself draws correctly) and frame rate on a mid-range Android phone.
 - JS Eval error at iOS launch: benign. Since the scene lifecycle (`ad85889`), Capacitor
   fires `resume` on cold launch before the page loads. Nothing listens to it. No fix.
 - Next step after approval: push for a draft PR and CI. Obtain separate authorization

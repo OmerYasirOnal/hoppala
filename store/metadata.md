@@ -1,7 +1,8 @@
 # Hoppala: App Store Connect draft
 
-For the first build that contains the transformations (branch `feat/2026-12-22-donusum`, not released).
-Screenshots still show the old look; new ones follow once the art direction is chosen.
+For the first build that contains the transformations (branch `feat/2026-12-22-cikartma`, not released).
+Screenshots: `marketing/{tr,en}/01-hop … 06-daily.png` (1290×2796), in that order. All six are real play, each in the
+game's own language, captions without numbers. `marketing/src-*.png` and `screenshots/` are the old look: do not submit.
 
 ## Turkish (tr)
 
