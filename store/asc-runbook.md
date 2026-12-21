@@ -50,6 +50,22 @@
   pnpm 11 on PATH wants to purge node_modules, so scripts ran from `node_modules/.bin`.
   Before release: decide on Firebase and ads, then build 8 if either changes; device QA
   (touch, audio, revive and resume, first-run guide, Game Center); the "Before release" list below.
+- 2026-12-21 end-to-end QA on local branch `qa/2026-12-21-uctan-uca` (from `69b7000`, not pushed).
+  Fixed: drags hijacking modal controls and a second finger; blank or cropped play area on
+  resize while paused and on iOS rotation; damaged or full localStorage; cloud best, queued
+  scores and nickname being lost; audio staying silent after an iOS interruption and the pad
+  playing under an Android ad; stale Daily button after midnight; Capacitor placeholder icon
+  and splash on Android; service worker serving the previous version inside the Android app;
+  wrapped landscape score; Turkish capitals in the English privacy text.
+  155 tests, TypeScript, production build, 20.5 KB gzip core. Chromium and WebKit flows, iOS 27
+  simulator and an Android 16 emulator (Debug, sample ads, Firebase off). Revive on native:
+  reward then resume on both, an ad open for 64 s on iOS, dismissal without reward and
+  no ad offline on Android.
+  Build 7 has none of these fixes: a new build is needed to ship them.
+  Open: with the real Android AdMob app ID, UMP answers "no form(s) configured", so Android
+  ads stay off until a message is published in the AdMob console. Firestore rules were read,
+  not run (no emulator): they accept any board ID and extra fields.
+  Not verified: real devices, live Firebase, Game Center, a real phone call.
 - JS Eval error at iOS launch: benign. Since the scene lifecycle (`ad85889`), Capacitor
   fires `resume` on cold launch before the page loads. Nothing listens to it. No fix.
 - Next step after approval: push for a draft PR and CI. Obtain separate authorization
