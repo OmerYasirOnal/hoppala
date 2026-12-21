@@ -207,13 +207,16 @@ const ui = createUI(uiRoot, {
     applyMusic(); // the master mute silences the ambient pad too
     return muted;
   },
+  // Without Firebase the only lists are Game Center's; no trophy where neither exists.
+  hasLeaderboard: () => online.enabled() || !!bridge.showLeaderboard,
   onLeaderboard() {
-    void online.ensureName((s) => askNickname(uiRoot, s)).then(() => openLeaderboard());
+    if (online.enabled()) void online.ensureName((s) => askNickname(uiRoot, s)).then(() => openLeaderboard());
+    else void bridge.showLeaderboard?.().then((opened) => { if (!opened) ui.toast(t.signIn); });
   },
   onSettings() {
     const s = loadSave();
     renderSettings(uiRoot, {
-      muted, music: musicOn, haptics: s.haptics ?? true, lang: s.lang ?? 'system', name: online.name(), native: isNative, version,
+      muted, music: musicOn, haptics: s.haptics ?? true, lang: s.lang ?? 'system', ranked: online.enabled(), name: online.name(), native: isNative, version,
       sensitivity,
     }, {
       onMute: (m) => { muted = m; sfx.setMuted(m); saveMuted(m); ui.setMuted(m); applyMusic(); },
@@ -274,7 +277,10 @@ openMenu();
 app.addEventListener('pointerdown', () => { sfx.unlock(); music.start(); applyMusic(); }, { once: true });
 
 if (isNative) {
-  void import('./platform/capacitor').then((m) => m.install()).catch(() => {});
+  void import('./platform/capacitor').then((m) => {
+    m.install();
+    if (ui.screen() === 'menu') openMenu(); // the trophy depends on the native bridge
+  }).catch(() => {});
 }
 // Offline play on the web. Inside the app the files are already local, and Android's WebView would
 // keep serving the previous version from the worker's cache on the first launch after an update.

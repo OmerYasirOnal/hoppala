@@ -3,7 +3,7 @@ import type { GameMode } from '../platform/bridge';
 const STRINGS = {
   tr: {
     title: 'Hoppala', play: 'Başla', again: 'Tekrar', share: 'Paylaş', best: 'Rekor', record: 'Yeni rekor!',
-    copied: 'Kopyalandı!', hint: 'Sürükleyerek yönlendir', free: 'Serbest', daily: 'Günlük', dailyBest: 'Günün rekoru',
+    copied: 'Kopyalandı!', hint: 'Sürükleyerek yönlendir', free: 'Serbest', daily: 'Günlük', dailyPlay: 'Bugünün parkuru', signIn: 'Sıralama için Game Center’a giriş yap', dailyBest: 'Günün rekoru',
     leaderboard: 'Sıralama', global: 'Global', rank: 'Sıralaman', players: 'oyuncu', syncPending: 'senkron bekliyor',
     settings: 'Ayarlar', sound: 'Ses', music: 'Müzik', haptics: 'Titreşim', language: 'Dil', system: 'Sistem', nickname: 'Takma ad',
     enterName: 'Takma adını seç', save: 'Kaydet', cancel: 'Vazgeç', reset: 'Kaydı sıfırla', privacy: 'Gizlilik ve silme talebi', options: 'Reklam tercihleri', report: 'Reklam bildir', unavailable: 'Tercihler kullanılamıyor. Reklamlar kapalı.',
@@ -18,7 +18,7 @@ const STRINGS = {
   },
   en: {
     title: 'Hoppala', play: 'Play', again: 'Again', share: 'Share', best: 'Best', record: 'New record!',
-    copied: 'Copied!', hint: 'Drag to steer', free: 'Free', daily: 'Daily', dailyBest: "Today's best",
+    copied: 'Copied!', hint: 'Drag to steer', free: 'Free', daily: 'Daily', dailyPlay: "Today's course", signIn: 'Sign in to Game Center for rankings', dailyBest: "Today's best",
     leaderboard: 'Leaderboard', global: 'Global', rank: 'Your rank', players: 'players', syncPending: 'sync pending',
     settings: 'Settings', sound: 'Sound', music: 'Music', haptics: 'Haptics', language: 'Language', system: 'System', nickname: 'Nickname',
     enterName: 'Pick your nickname', save: 'Save', cancel: 'Cancel', reset: 'Reset save', privacy: 'Privacy & deletion', options: 'Ad choices', report: 'Report ad', unavailable: 'Choices unavailable. Ads are off.',
@@ -58,7 +58,7 @@ const MASCOT_SVG = `<svg class="mascot" viewBox="0 0 64 64" aria-hidden="true">
 
 export function createUI(
   root: HTMLElement,
-  handlers: { onPlay(mode: GameMode): void; onShare(): void; onToggleMute(): boolean; onLeaderboard(): void; onSettings(): void; onZones(): void; onPause(): void; onMainMenu(): void },
+  handlers: { onPlay(mode: GameMode): void; onShare(): void; onToggleMute(): boolean; hasLeaderboard(): boolean; onLeaderboard(): void; onSettings(): void; onZones(): void; onPause(): void; onMainMenu(): void },
 ): {
   showMenu(best: number, daily: { day: number; best: number }, rank?: string): void;
   showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, bestCombo?: number, onRevive?: (() => void) | null, rewarded?: boolean): void;
@@ -162,7 +162,7 @@ export function createUI(
       poster.append(actions);
       const icons = document.createElement('div');
       icons.className = 'icon-row';
-      icons.append(iconButton('🏆', t.leaderboard, handlers.onLeaderboard));
+      if (handlers.hasLeaderboard()) icons.append(iconButton('🏆', t.leaderboard, handlers.onLeaderboard));
       icons.append(iconButton('🗺️', t.journey, handlers.onZones));
       icons.append(iconButton('⚙', t.settings, handlers.onSettings));
       poster.append(icons);
@@ -204,7 +204,7 @@ export function createUI(
       poster.append(actions);
       const icons = document.createElement('div');
       icons.className = 'icon-row';
-      icons.append(iconButton('🏆', t.leaderboard, handlers.onLeaderboard));
+      if (handlers.hasLeaderboard()) icons.append(iconButton('🏆', t.leaderboard, handlers.onLeaderboard));
       icons.append(iconButton('📤', t.share, handlers.onShare));
       poster.append(icons);
     });

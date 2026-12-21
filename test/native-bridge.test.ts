@@ -16,6 +16,15 @@ describe('bridge: haptics setting', () => {
   });
 });
 
+describe('bridge: platform leaderboards', () => {
+  it('is absent without a platform list, so no dead trophy is drawn', async () => {
+    setBridge({ onEvent() {}, submitScore() {} });
+    expect(bridge.showLeaderboard).toBeUndefined();
+    setBridge({ onEvent() {}, submitScore() {}, showLeaderboard: async () => false });
+    expect(await bridge.showLeaderboard!()).toBe(false);
+  });
+});
+
 describe('native-install: hapticFor', () => {
   it('maps every sim/UI event to its haptic kind', () => {
     expect(hapticFor('bounce')).toBe('impactLight');

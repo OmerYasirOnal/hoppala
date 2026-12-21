@@ -6,7 +6,8 @@ export type GameMode = 'free' | 'daily';
 export interface PlatformBridge {
   onEvent(event: SimEvent | 'record'): void;
   submitScore(score: number, mode: GameMode, day?: number): void;
-  showLeaderboard?(): void;
+  /** Open the platform's own leaderboards (Game Center). Resolves false when the player is not signed in. Absent elsewhere. */
+  showLeaderboard?(): Promise<boolean>;
   /** Native rewarded ad (AdMob). Resolves true when a reward is earned. Native only. */
   showRewardedAd?(): Promise<boolean>;
   /** Whether a native rewarded ad is preloaded and ready to show instantly. Absent on web. */
@@ -38,7 +39,9 @@ export function setHapticsEnabled(on: boolean): void {
 export const bridge: PlatformBridge = {
   onEvent: (e) => { if (hapticsOn) current.onEvent(e); },
   submitScore: (score, mode, day) => current.submitScore(score, mode, day),
-  showLeaderboard: () => current.showLeaderboard?.(),
+  get showLeaderboard() {
+    return current.showLeaderboard ? () => current.showLeaderboard!() : undefined;
+  },
   get privacyOptions() { return current.privacyOptions; },
   get showRewardedAd() {
     return current.showRewardedAd ? () => current.showRewardedAd!() : undefined;

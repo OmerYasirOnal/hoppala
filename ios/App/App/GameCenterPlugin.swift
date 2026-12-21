@@ -45,7 +45,7 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func showLeaderboard(_ call: CAPPluginCall) {
-        guard GKLocalPlayer.local.isAuthenticated else { call.resolve(); return }
+        guard GKLocalPlayer.local.isAuthenticated else { call.resolve(["opened": false]); return }
         let id = call.getString("leaderboardId")
         DispatchQueue.main.async { [weak self] in
             let vc = id != nil
@@ -53,7 +53,7 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
                 : GKGameCenterViewController(state: .leaderboards)
             vc.gameCenterDelegate = self
             self?.bridge?.viewController?.present(vc, animated: true)
-            call.resolve()
+            call.resolve(["opened": true])
         }
     }
 }

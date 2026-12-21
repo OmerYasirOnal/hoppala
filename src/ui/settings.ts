@@ -5,6 +5,7 @@ export interface SettingsState {
   music: boolean;
   haptics: boolean;
   lang: 'tr' | 'en' | 'system';
+  ranked: boolean; // nickname row only when the build has online rankings
   name: string | null;
   native: boolean; // haptics row only shown on native
   version: string;
@@ -43,7 +44,7 @@ export function renderSettings(root: HTMLElement, state: SettingsState, cbs: Set
         </select>
       </label>
       <label class="row"><span>${t.sensitivity}</span><input type="range" id="set-sens" min="0.5" max="2" step="0.1" value="${state.sensitivity}" /></label>
-      <div class="row"><span>${t.nickname}</span><button class="ghost" id="set-name"></button></div>
+      ${state.ranked ? `<div class="row"><span>${t.nickname}</span><button class="ghost" id="set-name"></button></div>` : ''}
       <div class="row"><span>${t.version}</span><span class="dim">${state.version}</span></div>
       <div class="row"><a href="/privacy.html${tr ? '' : '#en'}">${t.privacy}</a></div>
       ${cbs.privacyOptions ? `<div class="row"><button class="ghost" id="ad-options">${t.options}</button></div>` : ''}
@@ -68,11 +69,13 @@ export function renderSettings(root: HTMLElement, state: SettingsState, cbs: Set
   (overlay.querySelector('#set-sens') as HTMLInputElement).addEventListener('input', (e) => {
     cbs.onSensitivity(parseFloat((e.target as HTMLInputElement).value));
   });
-  const name = overlay.querySelector<HTMLButtonElement>('#set-name')!;
-  name.textContent = state.name ?? '—';
-  name.addEventListener('click', () => {
-    void cbs.onEditName().then((n) => { name.textContent = n ?? '—'; });
-  });
+  const name = overlay.querySelector<HTMLButtonElement>('#set-name');
+  if (name) {
+    name.textContent = state.name ?? '—';
+    name.addEventListener('click', () => {
+      void cbs.onEditName().then((n) => { name.textContent = n ?? '—'; });
+    });
+  }
   overlay.querySelector('#ad-options')?.addEventListener('click', async () => {
     if (!await cbs.privacyOptions?.()) alert(t.unavailable);
   });

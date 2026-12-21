@@ -10,7 +10,7 @@ import { requestStoreReview } from './review';
 interface GameCenterPlugin {
   authenticate(): Promise<void>;
   submitScore(options: { leaderboardId: string; score: number }): Promise<void>;
-  showLeaderboard(options?: { leaderboardId?: string }): Promise<void>;
+  showLeaderboard(options?: { leaderboardId?: string }): Promise<{ opened: boolean }>;
 }
 
 const GameCenter = registerPlugin<GameCenterPlugin>('GameCenter');
@@ -46,7 +46,7 @@ function playHaptic(kind: HapticKind): void {
 /** Wires the real Capacitor platform bridge in place of the no-op default. */
 export function install(): void {
   // Game Center is Apple-only. On Android the plugin isn't implemented, so we skip it entirely — Android's
-  // leaderboard is the cross-platform Firebase board (online.submit, driven from main.ts). AdMob + haptics
+  // only leaderboard is the Firebase board, when configured (online.submit, driven from main.ts). AdMob + haptics
   // run on both platforms.
   const isIOS = Capacitor.getPlatform() === 'ios';
 
@@ -63,10 +63,9 @@ export function install(): void {
       }
       safe(() => GameCenter.submitScore({ leaderboardId: LEADERBOARDS.free, score }));
     },
-    showLeaderboard() {
-      if (!isIOS) return;
-      safe(() => GameCenter.showLeaderboard());
-    },
+    showLeaderboard: isIOS
+      ? () => GameCenter.showLeaderboard().then((r) => r.opened, () => false)
+      : undefined,
     get privacyOptions() { return needsPrivacyOptions() ? () => initAdMob(true) : undefined; },
     showRewardedAd,
     isRewardedAdReady,
