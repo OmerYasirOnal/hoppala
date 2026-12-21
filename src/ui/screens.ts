@@ -56,11 +56,14 @@ const MASCOT_SVG = `<svg class="mascot" viewBox="0 0 64 64" aria-hidden="true">
   <g class="mascot-eyes"><circle cx="25" cy="28" r="3.4"/><circle cx="39" cy="28" r="3.4"/></g></g>
 </svg>`;
 
+/** White line icon for the HUD's corner buttons; styles.css puts it on a dark disc so it reads on every sky. */
+const hudIcon = (d: string): string => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+
 export function createUI(
   root: HTMLElement,
   handlers: { onPlay(mode: GameMode): void; onShare(): void; onToggleMute(): boolean; hasLeaderboard(): boolean; onLeaderboard(): void; onSettings(): void; onZones(): void; onPause(): void; onMainMenu(): void },
 ): {
-  showMenu(best: number, daily: { day: number; best: number }, rank?: string): void;
+  showMenu(best: number, dailyBest: number, rank?: string): void;
   showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, bestCombo?: number, onRevive?: (() => void) | null, rewarded?: boolean): void;
   setRank(rank: string): void;
   showHud(daily?: { day: number }): void;
@@ -78,8 +81,8 @@ export function createUI(
   root.innerHTML = `
     <div class="hud hidden"><span id="score">0 m</span><span id="zone" class="zone"></span><span id="daybadge" class="daybadge hidden"></span><div id="zonebar" class="zonebar"><div id="zonebar-fill"></div></div></div>
     <div class="combo-meter" id="combo-meter"><span id="combo-x"></span><div class="combo-bar"><div id="combo-fill"></div></div></div>
-    <button class="mute" id="mute" aria-label="sound">🔊</button>
-    <button class="pause hidden" id="pause" aria-label="pause">⏸</button>
+    <button class="mute" id="mute" aria-label="sound"></button>
+    <button class="pause hidden" id="pause" aria-label="pause">${hudIcon('M8 5v14M16 5v14')}</button>
     <div class="panel" id="panel"></div>
     <div class="toast hidden" id="toast"></div>
   `;
@@ -108,7 +111,7 @@ export function createUI(
   });
 
   function setMuted(muted: boolean): void {
-    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.innerHTML = hudIcon(`M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z ${muted ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11'}`);
   }
 
   function button(label: string, ghost: boolean, onClick: () => void): HTMLButtonElement {
@@ -149,7 +152,7 @@ export function createUI(
     panel.replaceChildren(poster);
   }
 
-  function showMenu(best: number, daily: { day: number; best: number }, rank?: string): void {
+  function showMenu(best: number, dailyBest: number, rank?: string): void {
     clearCombo();
     hud.classList.add('hidden');
     pauseBtn.classList.add('hidden');
@@ -158,7 +161,7 @@ export function createUI(
       const actions = document.createElement('div');
       actions.className = 'poster-actions';
       actions.append(button(t.play, false, () => handlers.onPlay('free')));
-      actions.append(button(`${t.daily} #${daily.day}`, true, () => handlers.onPlay('daily')));
+      actions.append(button(t.dailyPlay, true, () => handlers.onPlay('daily')));
       poster.append(actions);
       const icons = document.createElement('div');
       icons.className = 'icon-row';
@@ -168,7 +171,7 @@ export function createUI(
       poster.append(icons);
       const parts = [
         rank ? `${t.best}: ${best} m · ${rank}` : best > 0 ? `${t.best}: ${best} m` : '',
-        daily.best > 0 ? `${t.dailyBest}: ${daily.best} m` : '',
+        dailyBest > 0 ? `${t.dailyBest}: ${dailyBest} m` : '',
       ].filter(Boolean);
       if (parts.length) {
         const chip = document.createElement('div');

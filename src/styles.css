@@ -72,14 +72,14 @@ html, body { height: 100%; background: #0b1220; overscroll-behavior: none; }
   background: #7ee08a; color: #06240c;
 }
 #ui button.ghost { background: rgba(255,255,255,0.14); color: #f2f6ff; }
-#ui .mute {
-  position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px;
-  background: transparent; font-size: 22px; padding: 6px;
+#ui .mute, #ui .pause {
+  --disc: rgba(10, 16, 32, 0.5); /* at least 3:1 against the white icon in every zone (test/hud-contrast) */
+  position: absolute; top: max(8px, env(safe-area-inset-top)); width: 36px; height: 36px; padding: 8px;
+  background: var(--disc);
 }
-#ui .pause {
-  position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px;
-  background: transparent; font-size: 22px; padding: 6px;
-}
+#ui .mute { right: 10px; }
+#ui .pause { left: 10px; }
+#ui .mute svg, #ui .pause svg { display: block; width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 #ui .toast { position: absolute; bottom: 15%; font-size: 14px; opacity: 0.9; }
 #ui .daybadge { margin-left: 10px; opacity: 0.75; font-size: 15px; }
 .hidden { display: none !important; }

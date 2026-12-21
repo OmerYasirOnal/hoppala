@@ -266,11 +266,11 @@ function goToMenu(): void {
   openMenu();
 }
 
-let menuDay = 0; // the day the menu's daily button was drawn for
+let menuDay = 0; // the day the menu's daily best was drawn for
 function openMenu(rank?: string): void {
   const now = new Date();
   menuDay = dayNumber(now);
-  ui.showMenu(best, { day: menuDay, best: dailyBestFor(dateKey(now)) }, rank);
+  ui.showMenu(best, dailyBestFor(dateKey(now)), rank);
 }
 ui.setMuted(muted);
 openMenu();
