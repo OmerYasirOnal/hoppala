@@ -41,7 +41,7 @@ body:has(#ui:empty) #app { background: none; } /* before the first frame: the sk
 #score { display: block; font-weight: 800; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .where { display: flex; justify-content: center; gap: 6px; font-weight: 700; font-size: 13px; line-height: 1.2; min-height: 1.2em; }
 #daybadge { color: var(--sun); }
-.zonebar { position: absolute; left: 14px; right: 14px; bottom: 5px; height: 4px; background: rgba(255, 255, 255, 0.28); border-radius: 2px; overflow: hidden; }
+.zonebar { position: absolute; left: 14px; right: 14px; bottom: 5px; height: 5px; background: rgba(255, 255, 255, 0.28); border-radius: 2px; overflow: hidden; }
 #zonebar-fill { height: 100%; width: 0%; border-radius: 2px; background: var(--go); transition: width 0.2s; }
 #ui .mute, #ui .pause {
   position: absolute; top: max(8px, env(safe-area-inset-top)); width: 44px; height: 44px; padding: 0;
@@ -149,6 +149,8 @@ body:has(#ui:empty) #app { background: none; } /* before the first frame: the sk
   pointer-events: auto;
 }
 .modal { width: min(350px, 100%); max-height: 100%; overflow-y: auto; touch-action: pan-y; padding: 18px 20px 20px; }
+/* one card at a time */
+body:has(.modal-overlay) .poster, .modal-overlay:has(~ .confirm-overlay) .modal { visibility: hidden; }
 .modal h2 { margin: 0 0 12px; font-size: 21px; font-weight: 900; }
 .modal p { font-size: 15px; font-weight: 600; line-height: 1.45; }
 .modal .dim { color: var(--soft); font-weight: 600; }
@@ -201,7 +203,11 @@ body:has(#ui:empty) #app { background: none; } /* before the first frame: the sk
 .lb-pinned { margin-top: 8px; }
 
 .jm-modal { width: min(360px, 100%); }
-.jm-scroll { max-height: 56dvh; overflow-y: auto; overflow-x: hidden; margin: 2px 0 4px; }
+.jm-scroll {
+  max-height: 56dvh; overflow-y: auto; overflow-x: hidden; margin: 2px 0 4px;
+  -webkit-mask: linear-gradient(transparent, #000 22px calc(100% - 22px), transparent); /* there is more to scroll */
+  mask: linear-gradient(transparent, #000 22px calc(100% - 22px), transparent);
+}
 .jm-svg { display: block; }
 .jm-svg text { font-family: var(--round); font-size: 13px; font-weight: 700; }
 .jm-on { fill: var(--ink); }

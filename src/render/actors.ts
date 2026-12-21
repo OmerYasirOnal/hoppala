@@ -106,12 +106,12 @@ export function createActors(ctx: CanvasRenderingContext2D) {
     ctx.fill();
     if (c.shape === 'arrows') {
       ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.8;
       ctx.beginPath();
       for (const s of [-1, 1]) {
-        ctx.moveTo(p.x + s * 5, y + 4);
-        ctx.lineTo(p.x + s * 8.5, y + 7);
-        ctx.lineTo(p.x + s * 5, y + 10);
+        ctx.moveTo(p.x + s * 5.5, y + 2.5);
+        ctx.lineTo(p.x + s * 10.5, y + 7);
+        ctx.lineTo(p.x + s * 5.5, y + 11.5);
       }
       ctx.stroke();
     } else if (c.shape === 'cracked') {
@@ -143,7 +143,7 @@ export function createActors(ctx: CanvasRenderingContext2D) {
     }
   }
 
-  /** A real coil with a red pad. It gives way under the feet and kicks out after the launch. */
+  /** A real coil with a yellow pad: red and spikes are what hurts. It gives way under the feet and kicks out after the launch. */
   function spring(x: number, y: number, footGap: number, kick: number): void {
     const h = Math.max(3, Math.min(16, footGap)) + kick * 9;
     ctx.beginPath();
@@ -157,8 +157,8 @@ export function createActors(ctx: CanvasRenderingContext2D) {
     ctx.stroke();
     ctx.beginPath();
     ctx.roundRect(x - 14, y - h - 4, 28, 6.5, 3);
-    paint('#ff5a4e');
-    ctx.fillStyle = '#ffb3a6';
+    paint('#ffc531');
+    ctx.fillStyle = '#fff1b8';
     ctx.fillRect(x - 10, y - h - 3, 20, 1.8);
   }
 
@@ -364,7 +364,7 @@ export function createActors(ctx: CanvasRenderingContext2D) {
       else paint(COLORS.quiff, shape.quiff);
       ctx.restore();
     };
-    ctx.strokeStyle = '#fff'; // white sticker rim under the whole figure
+    ctx.strokeStyle = o.stage === 3 ? '#9df1ff' : '#fff'; // sticker rim under the whole figure; it glows in low gravity
     ctx.lineWidth = INK_W * 4;
     ctx.lineJoin = 'round';
     tails(true);
@@ -441,12 +441,12 @@ export function createActors(ctx: CanvasRenderingContext2D) {
       const a = Math.PI * (1.14 + (i / (n - 1)) * 0.72);
       const lit = o.boosting || i < o.charge;
       ctx.beginPath();
-      ctx.arc(x + Math.cos(a) * 44, y - 1 + Math.sin(a) * 44, lit ? 3.8 : 2.8, 0, TAU);
+      ctx.arc(x + Math.cos(a) * 45, y - 1 + Math.sin(a) * 45, lit ? 3.8 : 3.4, 0, TAU);
       if (lit) paint('#ffe14a');
       else {
-        ctx.fillStyle = 'rgba(29,33,72,0.55)';
+        ctx.fillStyle = 'rgba(29,33,72,0.8)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
         ctx.lineWidth = 1.2;
         ctx.stroke();
       }
@@ -455,7 +455,7 @@ export function createActors(ctx: CanvasRenderingContext2D) {
 
   /** Launched, or coasting after a revive: enemies can't hurt. Drawn over the figure, like glass. */
   function bubble(x: number, y: number): void {
-    const r = 33;
+    const r = 36;
     ctx.beginPath();
     ctx.arc(x, y - 3, r, 0, TAU);
     ctx.fillStyle = 'rgba(214,240,255,0.12)';

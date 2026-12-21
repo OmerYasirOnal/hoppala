@@ -34,17 +34,19 @@ export function createScenery(ctx: CanvasRenderingContext2D, still: boolean): (s
     c.fill();
   }
 
-  /** An aurora curtain: flat rays of uneven height standing on one wavy hem. */
+  /** An aurora curtain: flat round-topped rays of uneven height over one smooth, wavy hem. */
   function curtain(c: CanvasRenderingContext2D, y: number, h: number, phase: number, fill: string): void {
+    const hem = (x: number): number => y + Math.sin(x / 62 + phase) * 34 + Math.sin(x / 27 + phase * 2) * 9;
+    const r = 8.5;
+    const end = W + PAD;
     c.fillStyle = fill;
     c.beginPath();
-    const step = 17;
-    for (let i = 0; i * step - PAD < W + PAD; i++) {
-      const x = i * step - PAD;
-      const hem = y + Math.sin(x / 62 + phase) * 34 + Math.sin(x / 27 + phase * 2) * 9;
+    for (let i = 0; i * r * 2 - PAD < end; i++) {
+      const x = i * r * 2 - PAD + r;
       const ray = h * (0.55 + 0.45 * Math.abs(Math.sin(i * 1.9 + phase * 3)));
-      c.roundRect(x, hem - ray, step + 0.5, ray, [step / 2, step / 2, 0, 0]);
+      c.arc(x, hem(x) - ray + r, r, Math.PI, 0);
     }
+    for (let x = end + 2 * r; x > -PAD - 6; x -= 6) c.lineTo(x, hem(x));
     c.fill();
   }
 
@@ -238,7 +240,7 @@ export function createScenery(ctx: CanvasRenderingContext2D, still: boolean): (s
       ctx.strokeStyle = css(mix(far, [255, 255, 255], 0.35), 0.7);
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.ellipse(292, y, 72, 15, -0.35, -0.42, Math.PI + 0.42);
+      ctx.ellipse(292, y, 72, 15, -0.35, -1, Math.PI + 1);
       ctx.stroke();
       const my = H * (0.6 + 0.24 * q);
       disc(ctx, 76, my, 17, css(near, 0.9));
