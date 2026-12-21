@@ -19,11 +19,16 @@ export function createSfx(): {
   let ctx: AudioContext | null = null;
   let muted = false;
 
+  /** iOS also parks a context as 'interrupted' (a call, Siri, backgrounding), not only 'suspended'. */
+  function wake(ac: AudioContext): void {
+    if (ac.state !== 'running') void ac.resume().catch(() => {});
+  }
+
   function ensure(): AudioContext | null {
     if (muted) return null;
     try {
       ctx ??= new AudioContext();
-      if (ctx.state === 'suspended') void ctx.resume();
+      wake(ctx);
       return ctx;
     } catch {
       return null;
@@ -36,7 +41,7 @@ export function createSfx(): {
     unlock() {
       try {
         ctx ??= new AudioContext();
-        if (ctx.state === 'suspended') void ctx.resume();
+        wake(ctx);
       } catch {
         /* audio unavailable — play silently */
       }

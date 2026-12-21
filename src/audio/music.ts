@@ -112,7 +112,7 @@ export function createMusic(): Music {
     start() {
       try {
         ctx ??= new AudioContext();
-        if (ctx.state === 'suspended') void ctx.resume();
+        if (ctx.state !== 'running') void ctx.resume().catch(() => {}); // 'suspended', or 'interrupted' on iOS
         build(ctx);
         apply();
       } catch {
