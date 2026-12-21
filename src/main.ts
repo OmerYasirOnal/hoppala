@@ -286,11 +286,13 @@ function pauseRun(): void {
   if (!playing || paused) return;
   paused = true;
   loop.stop();
+  sfx.hush();
   bankScore();
   ui.showPause({
     onResume: () => {
       paused = false;
       loop.start();
+      if (world.player.boostT > 0) sfx.thrust(world.player.boostT);
     },
     onMainMenu: goToMenu,
   });
@@ -425,6 +427,7 @@ const loop = createLoop({
       if (e === 'bounce' || e === 'spring' || e === 'break') landed = true;
       bridge.onEvent(e);
       if (e !== 'gameover' && e !== 'stomp') sfx.play(e);
+      if (e === 'boost' || e === 'rocket') sfx.thrust(world.player.boostT); // set by the event, so it is the flight's length
       if (e === 'bounce') renderer.burst(world.player.x, foot, 'dust', world.time);
       else if (e === 'spring') renderer.burst(world.player.x, foot, 'spring', world.time);
       else if (e === 'break') renderer.burst(world.player.x, foot, 'break', world.time);
