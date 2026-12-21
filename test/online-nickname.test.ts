@@ -12,6 +12,12 @@ describe('validateName', () => {
     expect(validateName('<script>')).toBeNull();
     expect(validateName('admin')).toBeNull();
   });
+  it.each(['Klasik', 'Müziksiz', 'Fiziksel', 'Nazik', 'Naziker', 'Badminton', 'Epiç', 'Basık', 'Sıkı Dost'])('accepts the ordinary name %s', (n) => {
+    expect(validateName(n)).toBe(n);
+  });
+  it.each(['sik', 'SİK', 'SIK', 'sik_1', 'x sik', 'Siktir', 'piç', 'PİÇ', 'nazi', 'Nazi-88', 'admin42', 'ADMIN', 'xXfuckXx', 'orospu1', 'aHitler'])('rejects %s', (n) => {
+    expect(validateName(n)).toBeNull();
+  });
 });
 
 describe('suggestName', () => {

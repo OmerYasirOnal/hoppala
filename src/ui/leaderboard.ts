@@ -22,7 +22,7 @@ export function renderLeaderboard(root: HTMLElement, view: LeaderboardView): voi
   const list = view.loading
     ? `<div class="lb-empty">${t.loading}</div>`
     : view.rows.length === 0
-      ? `<div class="lb-empty">${view.offline ? t.offline : '—'}</div>`
+      ? `<div class="lb-empty">${view.offline ? t.offline : '-'}</div>`
       : view.rows
           .map((r, i) => {
             const me = r.uid === view.meUid ? ' me' : '';

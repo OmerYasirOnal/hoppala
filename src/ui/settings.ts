@@ -71,9 +71,9 @@ export function renderSettings(root: HTMLElement, state: SettingsState, cbs: Set
   });
   const name = overlay.querySelector<HTMLButtonElement>('#set-name');
   if (name) {
-    name.textContent = state.name ?? '—';
+    name.textContent = state.name ?? '-';
     name.addEventListener('click', () => {
-      void cbs.onEditName().then((n) => { name.textContent = n ?? '—'; });
+      void cbs.onEditName().then((n) => { name.textContent = n ?? '-'; });
     });
   }
   overlay.querySelector('#ad-options')?.addEventListener('click', async () => {
