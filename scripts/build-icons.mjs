@@ -31,8 +31,8 @@ const art = (size) => {
 };
 const box = (inner, clip = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${clip}${inner}</svg>\n`;
 
-const full = box(rings + art(400));
-const rounded = (r) => box(`<g clip-path="url(#c)">${rings}${art(r > 200 ? 340 : 400)}</g>`, `<clipPath id="c"><rect width="512" height="512" rx="${r}"/></clipPath>`);
+const full = box(rings + art(430));
+const rounded = (r) => box(`<g clip-path="url(#c)">${rings}${art(r > 200 ? 340 : 430)}</g>`, `<clipPath id="c"><rect width="512" height="512" rx="${r}"/></clipPath>`);
 const maskable = box(rings + art(320)); // inside the circle no launcher mask clips
 const foreground = box(art(270)); // 66 of the 108 dp of an adaptive layer are always visible
 const splash = box(`<rect width="512" height="512" fill="${SKY}"/>${art(100)}`); // cropped to the middle on a phone
