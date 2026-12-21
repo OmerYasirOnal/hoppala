@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { particleAt, shakeEnvelope, shakeOffset, easeOutPulse, platformPalette, ballScale, landingFoot, LAND_SQUASH, type Particle } from '../src/render/fx';
+import { particleAt, shakeEnvelope, shakeOffset, easeOutPulse, ballScale, landingFoot, LAND_SQUASH, type Particle } from '../src/render/fx';
 
 const P = (over: Partial<Particle> = {}): Particle => ({
   x0: 100, y0: 200, vx: 50, vy: -80, spawnTime: 1, life: 0.5, size: 3, color: '#fff', gravity: 600, ...over,
@@ -62,19 +62,6 @@ describe('easeOutPulse', () => {
     expect(easeOutPulse(0.18)).toBe(0);
     expect(easeOutPulse(0.25)).toBe(0);
     expect(easeOutPulse(0.05)).toBeGreaterThan(easeOutPulse(0.12));
-  });
-});
-
-describe('platformPalette', () => {
-  it('returns distinct body/top/edge and is deterministic', () => {
-    const a = platformPalette([120, 200, 140], 'static');
-    const b = platformPalette([120, 200, 140], 'static');
-    expect(a).toEqual(b);
-    expect(a.body).not.toBe(a.top);
-    expect(a.top).not.toBe(a.edge);
-  });
-  it('tints toward the zone and differs by kind', () => {
-    expect(platformPalette([120, 200, 140], 'moving')).not.toEqual(platformPalette([120, 200, 140], 'crumbling'));
   });
 });
 

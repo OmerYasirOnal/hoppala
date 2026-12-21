@@ -1,5 +1,3 @@
-import type { PlatformKind } from '../game/types';
-
 /** A cosmetic particle. Position is parametric by age → interpolation-safe. */
 export interface Particle {
   x0: number;
@@ -68,33 +66,4 @@ export function easeOutPulse(age: number, window = 0.18): number {
   if (age < 0 || age >= window) return 0;
   const k = 1 - age / window;
   return k * k;
-}
-
-function clamp255(v: number): number {
-  return Math.max(0, Math.min(255, Math.round(v)));
-}
-
-const KIND_BASE: Record<PlatformKind, [number, number, number]> = {
-  static: [126, 224, 138],
-  moving: [109, 183, 255],
-  crumbling: [201, 160, 107],
-  spring: [126, 224, 138],
-  phantom: [224, 138, 208],
-};
-
-/** Per-zone, per-kind platform palette: body + lighter top highlight + darker edge. */
-export function platformPalette(
-  zoneTop: readonly [number, number, number],
-  kind: PlatformKind,
-): { body: string; top: string; edge: string } {
-  const base = KIND_BASE[kind];
-  // blend the kind's identity hue toward the zone's sky tint so platforms feel native
-  const body: [number, number, number] = [
-    base[0] + (zoneTop[0] - base[0]) * 0.18,
-    base[1] + (zoneTop[1] - base[1]) * 0.18,
-    base[2] + (zoneTop[2] - base[2]) * 0.18,
-  ];
-  const rgb = (c: readonly number[], f: number): string =>
-    `rgb(${clamp255(c[0]! * f)},${clamp255(c[1]! * f)},${clamp255(c[2]! * f)})`;
-  return { body: rgb(body, 1), top: rgb(body, 1.28), edge: rgb(body, 0.6) };
 }

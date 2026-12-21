@@ -6,6 +6,7 @@ import { createWorld, step, revive, steerScale, metersOf } from './game/sim';
 import { TUNING, type World } from './game/types';
 import { attachDrag } from './input/drag';
 import { createRenderer, type RecordLine } from './render/renderer';
+import { bandColor, css } from './render/look';
 import { createSfx } from './audio/sfx';
 import { createMusic } from './audio/music';
 import { createUI, t } from './ui/screens';
@@ -269,7 +270,7 @@ const ui = createUI(uiRoot, {
   },
   onZones() {
     renderZones(uiRoot, {
-      rows: ZONES.map((z, i) => ({ key: z.key, name: zoneLabel(z.key), meters: z.meters, color: `rgb(${z.top[0]},${z.top[1]},${z.top[2]})`, reached: i <= maxZone })),
+      rows: ZONES.map((z, i) => ({ key: z.key, name: zoneLabel(z.key), meters: z.meters, color: css(bandColor(i, 1)), reached: i <= maxZone })),
       reachedCount: maxZone + 1,
       best,
       onClose: () => {},
@@ -426,7 +427,8 @@ const loop = createLoop({
       if (e === 'bounce') renderer.burst(world.player.x, foot, 'dust', world.time);
       else if (e === 'spring') renderer.burst(world.player.x, foot, 'spring', world.time);
       else if (e === 'break') renderer.burst(world.player.x, foot, 'break', world.time);
-      else if (e === 'boost' || e === 'rocket' || e === 'transform') renderer.burst(world.player.x, foot, 'boost', world.time);
+      else if (e === 'boost' || e === 'rocket') renderer.burst(world.player.x, foot, 'boost', world.time);
+      else if (e === 'transform') renderer.burst(world.player.x, world.player.y, 'transform', world.time);
     }
     for (const fx of world.breakFx) renderer.crumble(fx.x, fx.y, fx.w, world.time);
     for (const fx of world.stompFx) {
