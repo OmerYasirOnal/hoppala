@@ -50,7 +50,8 @@ Artık yükseldikçe dönüşüyorsun: önce kanatlanıyor, sonra roket oluyorsu
 
 ## Play Console
 
-Replace `04-leaderboard.png` in both languages: Android builds without Firebase have no leaderboard.
+Images: `play/{tr,en}/01-hop … 06-daily.png` (1290×2580), `feature-graphic.png`, `play/icon-512.png`. The old leaderboard
+picture is gone: Android builds without Firebase have no leaderboard.
 Verify the actual target audience, cartoon violence, ads, Data Safety and app access.
 Policy https://hoppala.vercel.app/privacy.html
 Deletion requests https://hoppala.vercel.app/privacy.html#deletion
