@@ -26,6 +26,7 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: null, // main.ts registers it, on the web only
       includeAssets: ['icon.svg'],
       workbox: {
         // Never precache the Firebase chunk — it must stay lazy and out of the install payload.

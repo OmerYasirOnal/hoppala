@@ -263,8 +263,17 @@ ui.setMuted(muted);
 openMenu();
 app.addEventListener('pointerdown', () => { sfx.unlock(); music.start(); applyMusic(); }, { once: true });
 
-if ('Capacitor' in window) {
+if (isNative) {
   void import('./platform/capacitor').then((m) => m.install()).catch(() => {});
+}
+// Offline play on the web. Inside the app the files are already local, and Android's WebView would
+// keep serving the previous version from the worker's cache on the first launch after an update.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  if (isNative) {
+    void navigator.serviceWorker.getRegistrations().then((all) => all.forEach((r) => void r.unregister())).catch(() => {});
+  } else {
+    window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  }
 }
 
 /** Connect (or reconnect), then take over whatever the cloud merge wrote into the save. */
