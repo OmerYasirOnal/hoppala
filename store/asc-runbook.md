@@ -66,6 +66,21 @@
   ads stay off until a message is published in the AdMob console. Firestore rules were read,
   not run (no emulator): they accept any board ID and extra fields.
   Not verified: real devices, live Firebase, Game Center, a real phone call.
+- 2026-12-22 transformations on local branch `feat/2026-12-22-donusum` (from `3cb0c6e`, not pushed).
+  Spec and bot measurement: docs/specs/2026-12-22-hoppala-transformations-design.md. Contains
+  `feat/store-review` (`f224fe0`), cherry-picked; that branch and its worktree are untouched.
+  New for players: wings at 250 m, rocket at 700 m, low gravity from 1100 m; launches pass
+  enemies; one new hazard per zone; record lines; the enemy that ended the run is ringed; next
+  goal on the game-over card; automatic pause in the background; readable pause and sound icons.
+  Without Firebase there is no nickname and no in-app list: the iOS trophy opens Game Center.
+  216 tests, TypeScript, production build. Chromium and WebKit flows, also on a build with dummy
+  Firebase values and the network blocked. iOS 27 simulator (Debug, sample ads): transformations,
+  sign-in hint, background pause, reward then resume.
+  Before a build: run a normal `pnpm install` with pnpm 10, then `cap sync` for both platforms
+  (the review plugin was only copied into node_modules here). Daily courses change with this
+  version, so release near a day change. Store texts are ready in metadata.md and
+  play/listing.md; screenshots are not.
+  Not verified: real players and devices, the review sheet, Game Center signed in, Android.
 - JS Eval error at iOS launch: benign. Since the scene lifecycle (`ad85889`), Capacitor
   fires `resume` on cold launch before the page loads. Nothing listens to it. No fix.
 - Next step after approval: push for a draft PR and CI. Obtain separate authorization

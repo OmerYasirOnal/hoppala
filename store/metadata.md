@@ -1,50 +1,59 @@
-# Hoppala 1.11.0 — App Store Connect draft
+# Hoppala: App Store Connect draft
+
+For the first build that contains the transformations (branch `feat/2026-12-22-donusum`, not released).
+Screenshots still show the old look; new ones follow once the art direction is chosen.
 
 ## Turkish (tr)
 
 **Name** Hoppala: Zıplama Oyunu
-**Subtitle** Her gün yeni bir parkur
-**Keywords** `platform,internetsiz,tek parmak,rekor,jetpack,sonsuz,arcade,tırmanış,çevrimdışı`
+**Subtitle** Kanatlan, roket ol, yüksel
+**Keywords** `platform,internetsiz,tek parmak,rekor,jetpack,sonsuz,arcade,tırmanış,çevrimdışı,uzay`
 
 **Promotional text**
 
-Çayırdan uzaya ne kadar yükselebilirsin? Tek parmağınla yön ver, jetpack yakala ve günlük parkurda rekorunu kır.
+Çayırda başla, kanatlan, rokete dönüş ve yıldızlara fırla. Tek parmağın yeter. Bugünün parkuru seni bekliyor!
 
 **Description**
 
-Hoppala’da karakterin kendiliğinden zıplar. Parmağını sağa sola sürükle, bir sonraki platforma in ve sekiz bölgede gökyüzünün ötesine tırman.
+Sakin bir çayırdan yıldızlara kadar zıpla. Karakterin kendiliğinden sıçrar: parmağını sağa sola sürükle, bir sonraki platforma in ve tırmanmaya devam et.
 
-• Serbest modda kendi rekorunu geç. Günlük modda herkes aynı tarih için aynı parkurda yarışır.
-• Yaylarla yüksel, kırılan platformlara dikkat et ve düşmanların üstüne art arda zıplayarak bonus kazan.
-• Yükseldikçe değişen müziği dinle veya ayarlardan kapat.
-• İnternetsiz oyna. Çevrimiçi sıralamalar bağlantı gerektirir.
+Yükseldikçe sen de değişirsin. Önce kanatların çıkar, usulca süzülürsün. Sonra rokete dönüşürsün: yeni platformlar topla ve fırla. Daha da yukarıda yerçekimi seni bırakır, her zıplayış uzun bir uçuşa döner.
+
+• Rekorunu kendi hızında kovala. Gökyüzündeki ince çizgi onun seni nerede beklediğini gösterir.
+• Bugünün parkurunu oyna: herkes aynı yolu tırmanır, yarın yenisi gelir.
+• Yaylara bas, jetpack yakala, düşmandan düşmana zıplayarak bonus topla.
+• Seninle birlikte yükselen müziği dinle, istediğin an kapat.
+• Tek parmak yeter, internet gerekmez.
 
 **What’s new**
 
-Serbest modda ilk inişler kolaylaştı. Tur sonunda tek dokunuşla tekrar oynayabilir, ayarlardan gizlilik ve veri silme bilgilerine ulaşabilirsin. Yeni ortam müziği yükseldikçe değişiyor.
+Artık yükseldikçe dönüşüyorsun: önce kanatlanıyor, sonra roket oluyorsun, en yukarıda da yerçekimi azalıyor. Yaydan fırlarken düşmanlar seni durduramaz. Rekorun gökyüzünde bir çizgi olarak görünür. Oyundan çıkıp dönersen seni duraklatılmış bekler.
 
 ## English (en-US)
 
 **Name** Hoppala: Endless Jump
-**Subtitle** A new climb every day
-**Keywords** `platformer,offline,arcade,one finger,bounce,jetpack,vertical,high score,daily,challenge`
+**Subtitle** Grow wings, become a rocket
+**Keywords** `platformer,offline,arcade,one finger,bounce,jetpack,vertical,high score,daily,space`
 
 **Promotional text**
 
-How high can you climb with one finger? Catch a jetpack, chain your stomps and beat your best on today's course.
+Start in a meadow, grow wings, turn into a rocket and lift off for the stars. One finger is all you need. Today's course is waiting!
 
 **Description**
 
-Bounce from the meadow to the stars in Hoppala. Your character jumps automatically. Drag left or right to land on the next platform and climb through eight zones.
+Bounce from a quiet meadow all the way to the stars. Your character hops on its own: drag left or right, land on the next platform and keep climbing.
 
-• Chase your best in Free mode. In the daily challenge, everyone gets the same course for each date.
-• Ride springs, dodge crumbling platforms and stomp enemies in a row for bonus points.
-• Listen to the music change as you climb, or turn it off in Settings.
-• Play offline. Online rankings require a connection.
+And the higher you go, the more you change. First you grow wings and float gently down. Then you become a rocket: gather new platforms and lift off. Higher still, gravity lets go and every hop turns into a long leap.
+
+• Chase your best at your own pace. A thin line in the sky shows where it is waiting.
+• Play today's course: everyone gets the same climb, and tomorrow brings a new one.
+• Ride springs, catch a jetpack and hop from enemy to enemy for bonus points.
+• Relax with music that rises with you, or switch it off whenever you like.
+• One finger, no internet needed.
 
 **What’s new**
 
-Enjoy a gentler start in Free mode, quicker retries and new music that changes with altitude. Find privacy and deletion information in Settings.
+You now transform as you climb: first wings, then a rocket, and high up gravity itself lets go. Enemies can no longer stop you while a spring launches you. Your best shows up as a line in the sky. Leave the game and it waits for you, paused.
 
 ## Shared metadata
 
@@ -52,9 +61,13 @@ Enjoy a gentler start in Free mode, quicker retries and new music that changes w
 - Privacy policy https://hoppala.vercel.app/privacy.html
 - Support URL https://hoppala.vercel.app/privacy.html#deletion (verify contact and deployment before use)
 - Free. Review category, age questionnaire, Game Center and privacy against the selected build.
+- The texts promise no online rankings, because release builds ship without Firebase. Once both Game Center
+  leaderboards below are verified live, these lines may be added to the App Store text only:
+  - TR: Skorunu Game Center’da arkadaşlarınla karşılaştır.
+  - EN: Compare your score with friends on Game Center.
 - If rewarded ads are enabled, append the matching disclosure to both store descriptions.
-  - TR — Serbest modda uygun turların sonunda istersen bir reklam izleyerek bir kez devam edebilirsin.
-  - EN — After eligible Free runs you can choose to watch one ad to continue once.
+  - TR: Serbest modda uygun turların sonunda istersen bir reklam izleyerek bir kez devam edebilirsin.
+  - EN: After eligible Free runs you can choose to watch one ad to continue once.
 
 ## Game Center leaderboard definitions (for ASC setup)
 

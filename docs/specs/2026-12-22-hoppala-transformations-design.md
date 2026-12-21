@@ -35,7 +35,7 @@ depends only on the seed.
 A launch (spring, side spring, jetpack, rocket, lift) shields the player until the top of the
 flight. An enemy passed on the way up does nothing: no death, no kill, no points. A running
 boost still plows through enemies and scores, as before. On the way down the old rules apply.
-The existing revive shimmer shows the shield. The revive grace is unchanged.
+A soft bubble shows the shield (it replaces the revive blink, which faded the ball too often). The revive grace is unchanged.
 
 ## Hazard order
 
@@ -59,6 +59,12 @@ would not be on the same course, so release near a day change. There is no switc
 
 In a build without Firebase configuration there is no nickname row and no in-app list. On iOS the
 trophy opens Game Center; elsewhere there is no trophy. With Firebase configured nothing changes.
+
+## Unfinished runs
+
+Going to the background pauses the run, and pausing saves the score. Leaving to the menu settles the
+run like a game over (record, leaderboards). A run killed from the app switcher keeps its record on
+the device, but that score reaches Game Center only with a later game over.
 
 ## Not in scope
 
