@@ -23,6 +23,7 @@ html, body { height: 100%; background: #0b1220; overscroll-behavior: none; }
   font-weight: 700; font-size: 22px;
   text-shadow: 0 1px 4px rgba(0,0,0,0.4);
 }
+#score, #daybadge { flex: none; white-space: nowrap; }
 #ui .panel { display: flex; align-items: center; justify-content: center; }
 
 /* Sky Poster: the menu + game-over card over the live sky scene. Opaque enough that platforms
