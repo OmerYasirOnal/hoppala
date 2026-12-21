@@ -31,7 +31,7 @@ const uiRoot = document.getElementById('ui') as HTMLElement;
 
 const renderer = createRenderer(canvas);
 renderer.resize();
-window.addEventListener('resize', () => {
+const onResize = (): void => {
   renderer.resize(); // also clears the canvas
   world.viewHeight = renderer.viewHeight();
   // shrinking the view (rotation) must not teleport the death line above the player
@@ -41,7 +41,10 @@ window.addEventListener('resize', () => {
     world.prevCameraY = world.cameraY;
   }
   renderer.draw(world); // the loop is stopped while paused, so repaint the cleared canvas here
-});
+};
+window.addEventListener('resize', onResize);
+// iOS fires resize before 100dvh settles on rotation and never again, so follow the box itself too
+if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(app);
 
 const sfx = createSfx();
 const music = createMusic();
