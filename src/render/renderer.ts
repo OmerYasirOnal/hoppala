@@ -186,6 +186,66 @@ export function createRenderer(canvas: HTMLCanvasElement): {
     ctx.globalAlpha = 1;
   }
 
+  /** Wings and rocket, behind the ball. (x, y) is the drawn center. */
+  function drawGear(world: World, x: number, y: number, renderTime: number): void {
+    const r = TUNING.playerR;
+    const { stage, charge } = world;
+    const boosting = world.player.boostT > 0;
+    if (stage === 1 || stage === 2) {
+      // spread and gently beating while gliding down, swept back on the way up
+      const lift = world.player.vy > 0 ? -9 + Math.sin(renderTime * 14) * 3 : 8;
+      for (const side of [-1, 1]) {
+        const root = x + side * r * 0.6;
+        const tip = x + side * (r + 17);
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = 'rgba(28, 28, 40, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(root, y - 5);
+        ctx.quadraticCurveTo(x + side * (r + 6), y - 8 + lift, tip, y + lift);
+        ctx.quadraticCurveTo(x + side * (r + 9), y + 5 + lift * 0.4, x + side * (r + 7), y + 5 + lift * 0.4);
+        ctx.quadraticCurveTo(x + side * (r + 2), y + 9, root, y + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    if (stage >= 2) {
+      for (const side of [-1, 1]) {
+        const cx = x + side * r * 0.72;
+        const flame = boosting ? 16 + Math.sin(renderTime * 60) * 4 : 0;
+        if (flame > 0) {
+          ctx.fillStyle = '#ff9f43';
+          ctx.beginPath();
+          ctx.moveTo(cx - 4, y + r + 3);
+          ctx.lineTo(cx + 4, y + r + 3);
+          ctx.lineTo(cx, y + r + 3 + flame);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#e4e9f5';
+        ctx.beginPath();
+        ctx.roundRect(cx - 5, y - 2, 10, r + 5, 4);
+        ctx.fill();
+        ctx.fillStyle = '#ff5a6e';
+        ctx.beginPath();
+        ctx.roundRect(cx - 5, y + r - 2, 10, 5, 2);
+        ctx.fill();
+      }
+      // charge gauge: one light per counted platform, over the head
+      for (let i = 0; i < TUNING.rocketEvery; i++) {
+        const a = Math.PI * (1.18 + (i / (TUNING.rocketEvery - 1)) * 0.64);
+        const lit = boosting || i < charge;
+        ctx.fillStyle = lit ? '#ffd23e' : 'rgba(255, 255, 255, 0.35)';
+        ctx.strokeStyle = 'rgba(28, 28, 40, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(a) * (r + 11), y + Math.sin(a) * (r + 11), lit ? 3.4 : 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+  }
+
   function drawPlayer(world: World, camY: number, px: number, py: number, time: number, renderTime: number): void {
     const r = TUNING.playerR;
     const vy = world.player.vy;
@@ -201,7 +261,9 @@ export function createRenderer(canvas: HTMLCanvasElement): {
     ctx.globalAlpha = grace ? 0.65 + 0.35 * Math.cos(renderTime * 25) : 1;
     for (const ox of [0, -TUNING.viewWidth, TUNING.viewWidth]) {
       const x = px + ox;
-      if (x < -r || x > TUNING.viewWidth + r) continue;
+      const reach = world.stage > 0 ? r + 18 : r;
+      if (x < -reach || x > TUNING.viewWidth + reach) continue;
+      drawGear(world, x, y, renderTime);
       ctx.fillStyle = '#ffd23e';
       ctx.beginPath();
       ctx.ellipse(x, y, r * sx, r * sy, 0, 0, Math.PI * 2);
@@ -359,7 +421,7 @@ export function createRenderer(canvas: HTMLCanvasElement): {
     prevPlayerVy = world.player.vy;
     drawPlayer(world, camY, px, py, world.time, world.time - (1 - alpha) * TUNING.dt);
 
-    if (world.player.boostT > 0) {
+    if (world.player.boostT > 0 && world.stage < 2) {
       ctx.fillStyle = 'rgba(255, 159, 67, 0.85)';
       ctx.beginPath();
       ctx.moveTo(px - 6, py - camY + TUNING.playerR - 2);

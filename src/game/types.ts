@@ -22,6 +22,15 @@ export const TUNING = {
   stompVy: -1300, // stomp bounce impulse (stronger than a normal bounce, weaker than a spring)
   stompBonus: 3, // bonus meters added per combo level on a stomp
   comboWindow: 1.5, // s within which the next stomp extends the combo
+  // transformations, in on-screen meters: each starts with its zone (zones.ts)
+  wingsAt: 250,
+  rocketAt: 700,
+  lowGravityAt: 1100,
+  wingsFall: 0.6, // gravity factor while falling on wings
+  lowGravity: 0.72, // gravity factor from lowGravityAt on, both ways
+  rocketEvery: 7, // new, higher platforms per launch
+  rocketBoost: 0.4, // s
+  stageLift: 0.5, // s of lift on reaching a stage
   sideSpringFrom: 700, // px (70 m): free runs offer optional side springs once the eased opening (openingHeight) is behind
   sideSpringChance: 0.18, // per chain gap
   sideSpringW: 46, // narrower than any chain platform: the long precise drag is the price of a 3x jump
@@ -87,7 +96,10 @@ export interface BreakFx {
   w: number;
 }
 
-export type SimEvent = 'bounce' | 'spring' | 'break' | 'boost' | 'stomp' | 'gameover';
+export type SimEvent = 'bounce' | 'spring' | 'break' | 'boost' | 'transform' | 'rocket' | 'stomp' | 'gameover';
+
+/** 0 plain, 1 wings, 2 wings and rocket, 3 rocket in low gravity. Only ever rises within a run. */
+export type Stage = 0 | 1 | 2 | 3;
 
 export interface World {
   player: Player;
@@ -110,6 +122,9 @@ export interface World {
   nextSpawnY: number; // y of the highest platform placed so far
   lastChain: Platform; // highest main-chain platform placed so far
   sideSprings: boolean; // free runs only: optional narrow springs opposite the chain's path
+  stage: Stage;
+  charge: number; // platforms counted toward the next rocket launch
+  chargeY: number; // height of the last counted platform; only higher ones count
   idSeq: number;
   events: SimEvent[]; // emitted during the last step
 }

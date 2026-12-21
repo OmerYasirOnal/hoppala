@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { mulberry32 } from '../src/core/rng';
-import { createWorld, step, phantomVisible, shortestWrapDelta, revive, steerScale } from '../src/game/sim';
-import { TUNING, type Platform } from '../src/game/types';
+import { createWorld, step, phantomVisible, shortestWrapDelta, revive, steerScale, gravityOf, metersOf } from '../src/game/sim';
+import { TUNING, type Platform, type Stage, type World } from '../src/game/types';
+import { ZONES } from '../src/game/zones';
 
 const VIEW_H = 700;
 const SIDE_IDS = 1_000_000; // side springs use their own id range
@@ -321,7 +322,8 @@ describe('v1.4 enemies', () => {
       w.player.vy = 300;
     } else w.pickups = [{ id: 97, x: w.player.x, y: w.player.y, taken: false }];
     const drive = () => { w.platforms = w.platforms.filter((p) => p.id === 999); step(w, 200, mulberry32(63)); };
-    while (!w.player.shield) drive();
+    for (let i = 0; i < 60 && !w.player.shield; i++) drive();
+    expect(w.player.shield).toBe(true);
     let rising = 0;
     while (w.player.boostT > 0 || w.player.vy < -TUNING.gravity * TUNING.dt) {
       // an enemy on the player at every single step of the way up, once the boost is over
@@ -591,5 +593,93 @@ describe('side springs (free runs)', () => {
       }
     }
     expect(seen).toBeGreaterThan(100);
+  });
+});
+
+describe('transformations', () => {
+  const at = (stage: Stage): World => Object.assign(world(), { stage, enemies: [], pickups: [], platforms: [] });
+  /** Drop the player onto one platform and return the events of the landing step. */
+  const land = (w: World, over: Partial<Platform>): string[] => {
+    const p = plat({ x: 200, ...over });
+    w.platforms = [p];
+    Object.assign(w.player, { x: 200, y: p.y - TUNING.playerR - 1, vy: 300, boostT: 0 });
+    step(w, 200, mulberry32(70));
+    return w.events;
+  };
+
+  it('starts each stage together with its zone', () => {
+    const starts = [TUNING.wingsAt, TUNING.rocketAt, TUNING.lowGravityAt];
+    expect(starts.every((m) => ZONES.some((z) => z.meters === m))).toBe(true);
+  });
+
+  it('counts stomp points toward a stage, like the score on screen', () => {
+    const w = at(0);
+    w.maxAltitude = 2470;
+    step(w, 200, mulberry32(71));
+    expect(w.stage).toBe(0);
+    w.stompBonus = 3;
+    expect(metersOf(w)).toBe(250);
+    step(w, 200, mulberry32(71));
+    expect(w.stage).toBe(1);
+    expect(w.events).toContain('transform');
+    expect(w.player.boostT).toBeCloseTo(TUNING.stageLift);
+    expect(w.player.shield).toBe(true);
+    step(w, 200, mulberry32(71));
+    expect(w.events).not.toContain('transform'); // once
+  });
+
+  it('wings soften only the fall; the high zones weaken gravity both ways; nothing gets heavier', () => {
+    const g = TUNING.gravity;
+    expect([gravityOf(at(0), -1), gravityOf(at(0), 1)]).toEqual([g, g]);
+    for (const s of [1, 2] as const) expect([gravityOf(at(s), -1), gravityOf(at(s), 1)]).toEqual([g, g * TUNING.wingsFall]);
+    expect([gravityOf(at(3), -1), gravityOf(at(3), 1)]).toEqual([g * TUNING.lowGravity, g * TUNING.lowGravity]);
+  });
+
+  it('the rocket fires on the 7th new, higher platform and never counts one twice', () => {
+    for (const stage of [2, 3] as const) {
+      const w = at(stage);
+      for (let i = 1; i < TUNING.rocketEvery; i++) {
+        expect(land(w, { y: -i * 50 })).not.toContain('rocket');
+        land(w, { y: -i * 50 }); // the same one again
+        land(w, { y: -i * 50 + 40 }); // and a lower one
+        expect(w.charge).toBe(i);
+      }
+      expect(land(w, { y: -TUNING.rocketEvery * 50 })).toContain('rocket');
+      expect(w.charge).toBe(0);
+      expect(w.player.boostT).toBeCloseTo(TUNING.rocketBoost);
+      expect(w.player.shield).toBe(true);
+    }
+  });
+
+  it('does not charge before the rocket stage', () => {
+    const w = at(1);
+    land(w, { y: -50 });
+    expect(w.charge).toBe(0);
+  });
+
+  it('survives a revive and resets with a new run', () => {
+    const w = Object.assign(at(2), { charge: 4, over: true });
+    revive(w);
+    expect([w.stage, w.charge]).toEqual([2, 4]);
+    expect([world().stage, world().charge]).toEqual([0, 0]);
+  });
+
+  it('draws nothing from the run RNG: the course above is the same with and without them', () => {
+    const course = (stage: Stage): string => {
+      const rng = mulberry32(72);
+      const w = createWorld(rng, VIEW_H);
+      w.stage = stage;
+      const seen = new Map<number, string>();
+      for (let i = 0; i < 1500; i++) {
+        w.player.y = -i * 10; // same climb for both; only the rules differ
+        w.player.vy = -1;
+        w.enemies = [];
+        w.over = false;
+        step(w, 200, rng);
+        for (const p of w.platforms) seen.set(p.id, `${p.kind} ${p.baseX} ${p.y}`);
+      }
+      return [...seen].filter(([id]) => id < 400).map(([id, v]) => `${id} ${v}`).join();
+    };
+    expect(course(3)).toBe(course(0));
   });
 });

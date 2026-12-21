@@ -11,6 +11,7 @@ const STRINGS = {
     close: 'Kapat', you: 'Sen', version: 'Sürüm', credits: 'Künye', invalidName: '3–16 karakter, uygun bir ad gir',
     sensitivity: 'Hassasiyet', coach: 'Yükseğe tırman · Sürükle, platforma in',
     reached: 'Ulaşılan', zone_meadow: 'Çayır', zone_sky: 'Gökyüzü', zone_clouds: 'Bulutlar', zone_dawn: 'Şafak', zone_aurora: 'Kutup', zone_strato: 'Stratosfer', zone_space: 'Uzay', zone_cosmos: 'Kozmos', newZone: 'Yeni bölge',
+    stage_1: 'Kanatlandın! Yavaş süzülürsün', stage_2: 'Roket! Her 7 platformda bir fırla', stage_3: 'Yerçekimi azaldı! Zıplayışın uzadı',
     bestCombo: 'En yüksek combo',
     journey: 'Yolculuk', climbForever: 'sonsuza dek tırman', start: 'başlangıç',
     watchContinue: 'Reklam izle ve devam et', adUnavailable: 'Reklam kullanılamıyor', continueOnce: 'Bir kez devam et',
@@ -26,6 +27,7 @@ const STRINGS = {
     close: 'Close', you: 'You', version: 'Version', credits: 'Credits', invalidName: 'Enter a valid 3–16 char name',
     sensitivity: 'Sensitivity', coach: 'Climb high · Drag to land on platforms',
     reached: 'Reached', zone_meadow: 'Meadow', zone_sky: 'Sky', zone_clouds: 'Clouds', zone_dawn: 'Dawn', zone_aurora: 'Aurora', zone_strato: 'Stratosphere', zone_space: 'Space', zone_cosmos: 'Cosmos', newZone: 'New zone',
+    stage_1: 'Wings! You fall slower', stage_2: 'Rocket! Lift-off every 7 new platforms', stage_3: 'Low gravity! Longer jumps',
     bestCombo: 'Best combo',
     journey: 'Journey', climbForever: 'climb forever', start: 'start',
     watchContinue: 'Watch ad to continue', adUnavailable: 'Ad unavailable', continueOnce: 'Continue once',
@@ -47,6 +49,11 @@ export function setLang(l: 'tr' | 'en'): void {
 /** Localized zone name for a zones.ts key. */
 export function zoneLabel(key: string): string {
   return (t as Record<string, string>)[`zone_${key}`] ?? key;
+}
+
+/** What reaching a transformation stage gives the player. */
+export function stageLabel(stage: 1 | 2 | 3): string {
+  return t[`stage_${stage}`];
 }
 
 /** The menu mascot — mirrors the in-game player (yellow body, dark eyes); CSS animates the hop/blink. */
@@ -72,7 +79,7 @@ export function createUI(
   toast(msg: string): void;
   showOnboardingTip(): void;
   setZone(name: string, progress: number): void;
-  showZoneBanner(name: string): void;
+  showZoneBanner(name: string, detail?: string): void;
   setCombo(combo: number, fraction: number): void;
   clearCombo(): void;
   showPause(cbs: { onResume(): void; onMainMenu(): void }): void;
@@ -263,14 +270,21 @@ export function createUI(
     }
   }
 
-  function showZoneBanner(name: string): void {
+  function showZoneBanner(name: string, detail?: string): void {
     root.querySelector('.zone-banner')?.remove();
     const b = document.createElement('div');
     b.className = 'zone-banner';
     b.textContent = name;
+    if (detail) {
+      const line = document.createElement('div');
+      line.className = 'stage-line';
+      line.textContent = detail;
+      b.append(line);
+    }
     root.append(b);
-    setTimeout(() => b.classList.add('fade'), 900);
-    setTimeout(() => b.remove(), 1600);
+    const hold = detail ? 2000 : 900; // two lines need longer to read
+    setTimeout(() => b.classList.add('fade'), hold);
+    setTimeout(() => b.remove(), hold + 700);
   }
 
   function showPause(cbs: { onResume(): void; onMainMenu(): void }): void {

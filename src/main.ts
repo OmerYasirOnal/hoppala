@@ -2,7 +2,7 @@ import { version } from '../package.json';
 import './styles.css';
 import { createLoop } from './core/loop';
 import { mulberry32, type Rng } from './core/rng';
-import { createWorld, step, revive, steerScale } from './game/sim';
+import { createWorld, step, revive, steerScale, metersOf } from './game/sim';
 import { TUNING, type World } from './game/types';
 import { attachDrag } from './input/drag';
 import { createRenderer } from './render/renderer';
@@ -19,7 +19,7 @@ import { renderLeaderboard, type LeaderboardView } from './ui/leaderboard';
 import { askNickname } from './ui/nickname';
 import { renderSettings } from './ui/settings';
 import { saveOnboarded, saveLang, saveHaptics, saveMusic, resetSave } from './storage';
-import { lang, setLang, zoneLabel } from './ui/screens';
+import { lang, setLang, stageLabel, zoneLabel } from './ui/screens';
 import { ZONES, zoneIndexAt, zoneProgress } from './game/zones';
 import { renderZones } from './ui/zones';
 import { eligibleForAd } from './ui/ad';
@@ -101,7 +101,7 @@ const dailyBestFor = (key: string): number => {
   return save.dailyBest?.key === key ? save.dailyBest!.score : 0;
 };
 
-const meters = () => Math.floor(world.maxAltitude / 10) + world.stompBonus;
+const meters = () => metersOf(world);
 
 function shareText(score: number): string {
   return mode === 'daily' && runId
@@ -379,7 +379,7 @@ const loop = createLoop({
       if (e === 'bounce') renderer.burst(world.player.x, foot, 'dust', world.time);
       else if (e === 'spring') renderer.burst(world.player.x, foot, 'spring', world.time);
       else if (e === 'break') renderer.burst(world.player.x, foot, 'break', world.time);
-      else if (e === 'boost') renderer.burst(world.player.x, foot, 'boost', world.time);
+      else if (e === 'boost' || e === 'rocket' || e === 'transform') renderer.burst(world.player.x, foot, 'boost', world.time);
     }
     for (const fx of world.breakFx) renderer.crumble(fx.x, fx.y, fx.w, world.time);
     for (const fx of world.stompFx) {
@@ -401,7 +401,9 @@ const loop = createLoop({
     if (zi > runZone) {
       runZone = zi;
       const zone = zoneLabel(ZONES[zi]!.key);
-      ui.showZoneBanner(zi > maxZone ? `🎉 ${t.newZone} · ${zone}` : zone);
+      // transformations start with their zone, so they share its banner
+      const stage = world.events.includes('transform') ? world.stage : 0;
+      ui.showZoneBanner(zi > maxZone ? `🎉 ${t.newZone} · ${zone}` : zone, stage ? stageLabel(stage) : undefined);
       music.setZone(zi); // the ambient pad rises in key as the player climbs into a new zone
       music.chime();
       if (zi > maxZone) {

@@ -159,6 +159,7 @@ button.danger { color: #ff8a8a; }
 .zonebar-fill, #zonebar-fill { height: 100%; width: 0%; background: #7ee08a; transition: width 0.2s; }
 .zone-banner { position: fixed; top: 12%; max-width: 95%; pointer-events: none; font-size: 18px; font-weight: 700; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,0.6); z-index: 15; transition: opacity 0.6s; }
 .zone-banner.fade { opacity: 0; }
+.stage-line { margin: 6px auto 0; padding: 6px 14px; width: fit-content; border-radius: 14px; background: rgba(10, 16, 32, 0.55); color: #ffd23e; font-size: 16px; text-shadow: none; }
 .coach-tip.big { font-size: 18px; font-weight: 700; padding: 14px 22px; }
 .jm-modal { width: min(360px, 100%); }
 .jm-scroll { max-height: 58vh; overflow-y: auto; overflow-x: hidden; margin: 2px 0 4px; }

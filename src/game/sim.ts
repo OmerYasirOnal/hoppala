@@ -1,6 +1,6 @@
 import type { Rng } from '../core/rng';
 import { nextPlatform, sideSpring, spawnExtras } from './spawner';
-import { JUMP_HEIGHT, TUNING, type Enemy, type Platform, type World } from './types';
+import { JUMP_HEIGHT, TUNING, type Enemy, type Platform, type Stage, type World } from './types';
 
 const SPAWN_AHEAD_FACTOR = 1.0; // keep one screen of platforms above the camera
 const CULL_MARGIN = 120;
@@ -40,6 +40,19 @@ export function phantomVisible(plat: Platform, time: number): boolean {
   const cycle = TUNING.phantomOn + TUNING.phantomOff;
   return (((time + plat.phase) % cycle) + cycle) % cycle < TUNING.phantomOn;
 }
+
+/** The score on screen, and the one height measure for zones and transformations. */
+export function metersOf(world: World): number {
+  return Math.floor(world.maxAltitude / 10) + world.stompBonus;
+}
+
+/** Gravity right now: wings soften the fall, the high zones weaken it both ways (never stronger, so the course stays reachable). */
+export function gravityOf(world: World, vy: number): number {
+  if (world.stage === 3) return TUNING.gravity * TUNING.lowGravity;
+  return world.stage > 0 && vy > 0 ? TUNING.gravity * TUNING.wingsFall : TUNING.gravity;
+}
+
+const STAGE_AT: readonly number[] = [TUNING.wingsAt, TUNING.rocketAt, TUNING.lowGravityAt];
 
 /**
  * Drag scale for the current moment. A new free run softens steering until the first
@@ -88,6 +101,9 @@ export function createWorld(rng: Rng, viewHeight: number, gentleStart = false): 
     nextSpawnY: start.y,
     lastChain: start,
     sideSprings: gentleStart,
+    stage: 0,
+    charge: 0,
+    chargeY: Infinity,
     idSeq: 1,
     events: [],
   };
@@ -150,7 +166,7 @@ export function step(world: World, targetX: number, rng: Rng): void {
     p.vy = TUNING.boostVy;
     p.y += p.vy * dt;
   } else {
-    p.vy += TUNING.gravity * dt;
+    p.vy += gravityOf(world, p.vy) * dt;
     p.y += p.vy * dt;
   }
   if (p.boostT === 0 && p.vy >= 0) p.shield = false; // past the top of the launch
@@ -191,6 +207,16 @@ export function step(world: World, targetX: number, rng: Rng): void {
           world.events.push('break');
         } else {
           world.events.push('bounce');
+        }
+      }
+      // rocket: every new, higher platform is one charge; the last one launches
+      if (world.stage >= 2 && hit.y < world.chargeY) {
+        world.chargeY = hit.y;
+        if (++world.charge === TUNING.rocketEvery) {
+          world.charge = 0;
+          p.boostT = TUNING.rocketBoost;
+          p.shield = true;
+          world.events.push('rocket');
         }
       }
     }
@@ -246,6 +272,13 @@ export function step(world: World, targetX: number, rng: Rng): void {
   // altitude / score source
   world.maxAltitude = Math.max(world.maxAltitude, world.startY - p.y);
 
+  if (!world.over && world.stage < 3 && metersOf(world) >= STAGE_AT[world.stage]!) {
+    world.stage = (world.stage + 1) as Stage;
+    p.boostT = Math.max(p.boostT, TUNING.stageLift);
+    p.shield = true;
+    world.events.push('transform');
+  }
+
   // keep the board filled above, cull far below
   fillPlatforms(world, rng);
   const cullBelow = world.cameraY + world.viewHeight + CULL_MARGIN;
@@ -264,7 +297,7 @@ export function step(world: World, targetX: number, rng: Rng): void {
  * Resume a dead run in place (Free-mode revive). Deterministic: a pure function of world state.
  * Reuses the jetpack boost for a safe re-entry — invulnerable upward flight back into the
  * reachable platform field, plus a short grace while that flight coasts to its peak.
- * Preserves all score-bearing state (maxAltitude, stompBonus, combo).
+ * Preserves all score-bearing state (maxAltitude, stompBonus, combo) and the player's transformation.
  */
 export function revive(world: World): void {
   world.over = false;

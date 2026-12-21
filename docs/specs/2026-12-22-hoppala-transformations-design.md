@@ -66,4 +66,20 @@ Currency, missions, skins, new enemies, analytics, new graphics style, a new bou
 
 ## Measurement
 
-Same bot, 1000 seeds per skill, before and after. Results are added below when measured.
+Same bot as the plan, 1000 seeds per skill, 120 s cap. Before is `3cb0c6e`, step 1 is fair launches
+plus the hazard order, step 2 adds the transformations. Raw data (Turkish keys) is in
+`docs/specs/data/2026-12-22-transformations-bot.jsonl`, in that order, Free then Daily.
+
+| Free, median | Beginner | Middle | Good |
+|---|---|---|---|
+| Seconds: before, step 1, step 2 | 14.1, 14.7, 16.3 | 27.9, 33.4, 39.0 | 30.8, 42.4, 46.6 |
+| Meters: before, step 1, step 2 | 446, 474, 563 | 937, 1064, 1430 | 886, 1056, 1410 |
+| Enemy death within 0.7 s of a spring | 5.9%, 0, 0 | 9.9%, 0, 0.1% | 12.6%, 0, 0 |
+| Runs that see Wings, Rocket, low gravity | 75, 34, 11% | 99, 85, 60% | 100, 83, 58% |
+
+- Death within 2.5 s of a rocket launch is below the usual risk at that height (4.8% against 8.0%
+  for the middle bot), so the launch does not drop players into trouble.
+- Daily, median seconds: 13.8, 14.8, 15.4 / 31.4, 38.1, 41.1 / 32.1, 46.8, 47.5.
+- The gain in time over step 1 is small. What changes is the feel of the climb, and a bot cannot
+  say whether that is more fun. Old bests get easier to beat (middle bot, best tenth: 1716 to
+  3571 m). Nothing new happens after 1100 m.

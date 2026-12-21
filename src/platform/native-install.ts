@@ -14,6 +14,8 @@ const HAPTIC_MAP: Record<HapticEvent, HapticKind> = {
   spring: 'impactMedium',
   break: 'impactLight',
   boost: 'impactMedium',
+  transform: 'notifySuccess',
+  rocket: 'impactMedium',
   stomp: 'impactMedium',
   record: 'notifySuccess',
   gameover: 'notifyError',
