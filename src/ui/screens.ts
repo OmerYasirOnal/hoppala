@@ -226,10 +226,12 @@ export function createUI(
     }
   }
 
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
   function toast(msg: string): void {
+    clearTimeout(toastTimer); // an earlier toast must not cut this one short
     toastEl.textContent = msg;
     toastEl.classList.remove('hidden');
-    setTimeout(() => toastEl.classList.add('hidden'), 1600);
+    toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 1600);
   }
 
   function showOnboardingTip(): void {

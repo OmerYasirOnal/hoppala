@@ -250,10 +250,17 @@ function goToMenu(): void {
   playing = false;
   overGen++;
   loop.start(); // idempotent; guarantees the menu renders and the next run isn't soft-locked
-  ui.showMenu(best, { day: dayNumber(new Date()), best: dailyBestFor(dateKey(new Date())) });
+  openMenu();
+}
+
+let menuDay = 0; // the day the menu's daily button was drawn for
+function openMenu(rank?: string): void {
+  const now = new Date();
+  menuDay = dayNumber(now);
+  ui.showMenu(best, { day: menuDay, best: dailyBestFor(dateKey(now)) }, rank);
 }
 ui.setMuted(muted);
-ui.showMenu(best, { day: dayNumber(new Date()), best: dailyBestFor(dateKey(new Date())) });
+openMenu();
 app.addEventListener('pointerdown', () => { sfx.unlock(); music.start(); applyMusic(); }, { once: true });
 
 if ('Capacitor' in window) {
@@ -275,7 +282,7 @@ async function goOnline(): Promise<void> {
   if (playing || best <= 0 || ui.screen() !== 'menu') return;
   const r = await online.myRank('global', best);
   if (r && !playing && ui.screen() === 'menu') {
-    ui.showMenu(best, { day: dayNumber(new Date()), best: dailyBestFor(dateKey(new Date())) }, formatRank(r, uiLang));
+    openMenu(formatRank(r, uiLang));
   }
 }
 void goOnline();
@@ -317,6 +324,7 @@ const loop = createLoop({
       else if (e === 'break') renderer.burst(world.player.x, foot, 'break', world.time);
       else if (e === 'boost') renderer.burst(world.player.x, foot, 'boost', world.time);
     }
+    for (const fx of world.breakFx) renderer.crumble(fx.x, fx.y, fx.w, world.time);
     for (const fx of world.stompFx) {
       renderer.addPop(fx.x, fx.y, fx.bonus, fx.combo, world.time);
       renderer.burst(fx.x, fx.y, 'stomp', world.time);
@@ -335,7 +343,6 @@ const loop = createLoop({
     }
     if (zi > runZone) {
       runZone = zi;
-    for (const fx of world.breakFx) renderer.crumble(fx.x, fx.y, fx.w, world.time);
       const zone = zoneLabel(ZONES[zi]!.key);
       ui.showZoneBanner(zi > maxZone ? `🎉 ${t.newZone} · ${zone}` : zone);
       music.setZone(zi); // the ambient pad rises in key as the player climbs into a new zone
@@ -386,5 +393,8 @@ loop.start();
 document.addEventListener('visibilitychange', () => {
   music.setSuspended(document.hidden); // free CPU/battery — the always-on pad shouldn't run in the background
   if (document.hidden) loop.stop();
-  else if (!paused) loop.start();
+  else {
+    if (!paused) loop.start();
+    if (ui.screen() === 'menu' && menuDay !== dayNumber(new Date())) openMenu(); // left open past midnight
+  }
 });
