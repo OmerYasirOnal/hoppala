@@ -2,12 +2,19 @@ import type { CloudSave } from './online/types';
 import { ZONES } from './game/zones';
 import { parseReviewState, type ReviewState } from './ui/review-policy';
 
-const KEY = 'hoppala:v1';
+const DEFAULT_KEY = 'hoppala:v1';
+let saveKey = DEFAULT_KEY;
 /** Store-review counters live under their own key: local-only, never cloud-synced, kept across resetSave. */
 const REVIEW_KEY = 'hoppala:review:v1';
 
 /** The session's save while localStorage rejects writes (private mode, full quota). */
 let unsaved: string | null = null;
+
+/** Switch the localStorage key (e.g. separate key for ?mola runs). */
+export function setSaveKey(key: string): void {
+  saveKey = key;
+  unsaved = null;
+}
 
 export interface Save {
   best: number;
@@ -31,7 +38,7 @@ function count(v: unknown, max = Number.MAX_SAFE_INTEGER): number | undefined {
 
 function read(): Save {
   try {
-    const raw = unsaved ?? localStorage.getItem(KEY);
+    const raw = unsaved ?? localStorage.getItem(saveKey);
     if (!raw) return { best: 0, muted: false };
     const v = JSON.parse(raw) as Partial<Save>;
     const save: Save = { best: count(v.best) ?? 0, muted: v.muted === true };
@@ -61,7 +68,7 @@ function read(): Save {
 function write(save: Save): void {
   const json = JSON.stringify(save);
   try {
-    localStorage.setItem(KEY, json);
+    localStorage.setItem(saveKey, json);
     unsaved = null;
   } catch {
     unsaved = json; // private mode / quota — play on, and retry with the next write
@@ -129,7 +136,7 @@ export function saveMaxZone(maxZone: number): void {
 export function resetSave(): void {
   unsaved = null;
   try {
-    localStorage.removeItem(KEY);
+    localStorage.removeItem(saveKey);
   } catch {
     /* ignore */
   }

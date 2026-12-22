@@ -46,7 +46,7 @@ export function bandColor(zone: number, band: number): RGB {
   return k < 0.5 ? mix(s.top, s.mid, k * 2) : mix(s.mid, s.bottom, k * 2 - 1);
 }
 
-export type Shape = 'slab' | 'arrows' | 'cracked' | 'dashed';
+export type Shape = 'slab' | 'arrows' | 'cracked' | 'dashed' | 'cloud';
 
 interface Paint {
   shape: Shape;
@@ -64,6 +64,7 @@ export const PLATFORMS: Record<PlatformKind, Paint> = {
   moving: { shape: 'arrows', body: '#4aa3f5', cap: '#c4e9ff', edge: '#2563b8' },
   crumbling: { shape: 'cracked', body: '#d39a5c', cap: '#f4cd93', edge: '#8a5a30' },
   phantom: { shape: 'dashed', body: '#cdb8ff', cap: '#ffffff', edge: '#8c74cf' },
+  rest: { shape: 'cloud', body: '#ffffff', cap: '#ffffff', edge: '#d6e5ff' },
 };
 
 /** The lid is far lighter than the body, so it stands out without color vision too. */

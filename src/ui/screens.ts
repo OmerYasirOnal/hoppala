@@ -1,4 +1,5 @@
 import type { GameMode } from '../platform/bridge';
+import type { MolaAttempt, MolaSet } from '../mola/types';
 import type { Goal } from './next-goal';
 import { icon, mascot, wordmark, type IconName } from './icons';
 
@@ -18,6 +19,8 @@ const STRINGS = {
     journey: 'Yolculuk', climbForever: 'sonsuza dek tırman', start: 'başlangıç',
     watchContinue: 'Reklam izle ve devam et', adUnavailable: 'Reklam kullanılamıyor', continueOnce: 'Bir kez devam et',
     pause: 'Durdur', resume: 'Devam', mainMenu: 'Ana menü', paused: 'Durduruldu',
+    molaTopic: 'Molada ne sorulsun?', molaSet_en: 'İngilizce', molaSet_flags: 'Bayraklar', molaSet_kana: 'Japon harfleri',
+    molaResult: 'Molada {ok} / {total} bildin',
   },
   en: {
     title: 'Hoppala', play: 'Play', again: 'Again', share: 'Share', best: 'Best', record: 'New record!', today: 'Today', goal_record: '{m} m to your best', goal_zone: '{m} m to the next zone',
@@ -34,6 +37,8 @@ const STRINGS = {
     journey: 'Journey', climbForever: 'climb forever', start: 'start',
     watchContinue: 'Watch ad to continue', adUnavailable: 'Ad unavailable', continueOnce: 'Continue once',
     pause: 'Pause', resume: 'Resume', mainMenu: 'Main menu', paused: 'Paused',
+    molaTopic: 'Rest cloud topic?', molaSet_en: 'English', molaSet_flags: 'Flags', molaSet_kana: 'Japanese',
+    molaResult: '{ok} / {total} right on clouds',
   },
 } as const;
 
@@ -62,8 +67,8 @@ export function createUI(
   root: HTMLElement,
   handlers: { onPlay(mode: GameMode): void; onShare(): void; onToggleMute(): boolean; hasLeaderboard(): boolean; onLeaderboard(): void; onSettings(): void; onZones(): void; onPause(): void; onMainMenu(): void },
 ): {
-  showMenu(best: number, dailyBest: number, rank?: string): void;
-  showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, bestCombo?: number, onRevive?: (() => void) | null, rewarded?: boolean, goal?: Goal | null): void;
+  showMenu(best: number, dailyBest: number, rank?: string, mola?: { set: MolaSet; onSelect(set: MolaSet): void }): void;
+  showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, bestCombo?: number, onRevive?: (() => void) | null, rewarded?: boolean, goal?: Goal | null, molaAttempts?: readonly MolaAttempt[]): void;
   setRank(rank: string): void;
   showHud(daily?: { day: number }): void;
   setScore(m: number): void;
@@ -157,7 +162,7 @@ export function createUI(
     panel.replaceChildren(poster);
   }
 
-  function showMenu(best: number, dailyBest: number, rank?: string): void {
+  function showMenu(best: number, dailyBest: number, rank?: string, mola?: { set: MolaSet; onSelect(set: MolaSet): void }): void {
     clearCombo();
     hud.classList.add('hidden');
     pauseBtn.classList.add('hidden');
@@ -168,6 +173,39 @@ export function createUI(
       actions.append(button(t.play, false, () => handlers.onPlay('free')));
       actions.append(button(t.dailyPlay, true, () => handlers.onPlay('daily')));
       body.append(actions);
+      if (mola) {
+        const picker = document.createElement('div');
+        picker.className = 'mola-picker';
+        const label = document.createElement('div');
+        label.className = 'mola-picker-label';
+        label.textContent = t.molaTopic;
+        const row = document.createElement('div');
+        row.className = 'mola-picker-row';
+        row.setAttribute('role', 'group');
+        row.setAttribute('aria-label', t.molaTopic);
+        const sets: readonly MolaSet[] = ['en', 'flags', 'kana'];
+        const btns: HTMLButtonElement[] = [];
+        for (const s of sets) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `mola-pick${s === mola.set ? ' active' : ''}`;
+          b.setAttribute('aria-pressed', String(s === mola.set));
+          b.textContent = t[`molaSet_${s}`];
+          b.addEventListener('click', (e) => {
+            e.stopPropagation();
+            for (let i = 0; i < sets.length; i++) {
+              const on = sets[i] === s;
+              btns[i]!.classList.toggle('active', on);
+              btns[i]!.setAttribute('aria-pressed', String(on));
+            }
+            mola.onSelect(s);
+          });
+          btns.push(b);
+          row.append(b);
+        }
+        picker.append(label, row);
+        body.append(picker);
+      }
       const icons = document.createElement('div');
       icons.className = 'icon-row';
       if (handlers.hasLeaderboard()) icons.append(iconButton('trophy', t.leaderboard, handlers.onLeaderboard));
@@ -187,7 +225,7 @@ export function createUI(
     });
   }
 
-  function showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, bestCombo = 0, onRevive?: (() => void) | null, rewarded = false, goal: Goal | null = null): void {
+  function showGameOver(score: number, best: number, isRecord: boolean, daily?: { day: number; best: number }, bestCombo = 0, onRevive?: (() => void) | null, rewarded = false, goal: Goal | null = null, molaAttempts?: readonly MolaAttempt[]): void {
     clearCombo();
     pauseBtn.classList.add('hidden');
     hud.classList.add('hidden');
@@ -201,6 +239,22 @@ export function createUI(
       const rankLine = '<div id="run-rank" class="sub"></div>';
       const comboLine = bestCombo >= 2 ? `<div class="sub">${t.bestCombo}: ×${bestCombo}</div>` : '';
       head.innerHTML = `${mascot(isRecord ? 'happy' : 'sad')}<div class="score-big">${score} m</div>${subLine}${goalLine}${rankLine}${comboLine}`;
+      if (molaAttempts && molaAttempts.length > 0) {
+        const right = molaAttempts.filter((a) => a.correct).length;
+        const summary = document.createElement('div');
+        summary.className = 'sub mola-summary';
+        summary.textContent = t.molaResult.replace('{ok}', String(right)).replace('{total}', String(molaAttempts.length));
+        const chips = document.createElement('div');
+        chips.className = 'mola-chips';
+        const ordered = [...molaAttempts.filter((a) => a.correct), ...molaAttempts.filter((a) => !a.correct)];
+        for (const a of ordered) {
+          const chip = document.createElement('span');
+          chip.className = `mola-chip${a.correct ? ' ok' : ''}`;
+          chip.textContent = a.pair;
+          chips.append(chip);
+        }
+        head.append(summary, chips);
+      }
       const actions = document.createElement('div');
       actions.className = 'poster-actions';
       actions.append(button(t.again, false, () => handlers.onPlay(daily ? 'daily' : 'free')));

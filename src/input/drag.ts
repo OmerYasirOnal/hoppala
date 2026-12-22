@@ -7,7 +7,7 @@ export function attachDrag(
   logicalWidth: number,
   measureEl: HTMLElement = el,
   sensitivity: () => number = () => 1,
-): { targetX(): number; reset(x: number): void } {
+): { targetX(): number; reset(x: number): void; isDragging(): boolean } {
   let target = logicalWidth / 2;
   let lastClientX: number | null = null;
   let activePointerId: number | null = null;
@@ -15,7 +15,7 @@ export function attachDrag(
   /** Buttons and modal controls (sliders, links, checkboxes) handle their own input: starting a
    *  drag, and so pointer capture, from them would swallow the click or the slider move. */
   const onControl = (e: PointerEvent): boolean =>
-    e.target instanceof Element && e.target.closest('button, .modal-overlay') !== null;
+    e.target instanceof Element && e.target.closest('button, .modal-overlay, .mola-layer') !== null;
 
   const scale = () => logicalWidth / measureEl.clientWidth;
 
@@ -56,5 +56,6 @@ export function attachDrag(
       lastClientX = null;
       activePointerId = null;
     },
+    isDragging: () => activePointerId !== null,
   };
 }

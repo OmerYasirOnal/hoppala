@@ -68,8 +68,57 @@ export function createActors(ctx: CanvasRenderingContext2D) {
     ctx.closePath();
   }
 
+  /** Big full-width sticker cloud: clearly unlike every platform, with a calm flat top at y for the feet. */
+  function cloud(y: number): void {
+    const w = TUNING.viewWidth;
+    const outlineCloud = (): void => {
+      ctx.beginPath();
+      ctx.moveTo(-16, y + 4);
+      ctx.quadraticCurveTo(22, y - 8, 62, y);
+      ctx.quadraticCurveTo(106, y - 10, 152, y);
+      ctx.quadraticCurveTo(200, y - 11, 248, y);
+      ctx.quadraticCurveTo(294, y - 10, 338, y);
+      ctx.quadraticCurveTo(378, y - 8, w + 16, y + 4);
+      ctx.lineTo(w + 16, y + 36);
+      ctx.quadraticCurveTo(374, y + 54, 332, y + 44);
+      ctx.quadraticCurveTo(286, y + 60, 236, y + 46);
+      ctx.quadraticCurveTo(200, y + 62, 164, y + 46);
+      ctx.quadraticCurveTo(114, y + 60, 68, y + 44);
+      ctx.quadraticCurveTo(26, y + 54, -16, y + 36);
+      ctx.closePath();
+    };
+
+    outlineCloud();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = INK_W * 2.8;
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = PLATFORMS.rest.body;
+    ctx.stroke();
+    ctx.fill();
+
+    // soft belly shadow inside the cloud so it feels plush, not flat
+    ctx.save();
+    outlineCloud();
+    ctx.clip();
+    ctx.fillStyle = PLATFORMS.rest.edge;
+    ctx.beginPath();
+    ctx.moveTo(-16, y + 26);
+    ctx.quadraticCurveTo(64, y + 36, 136, y + 28);
+    ctx.quadraticCurveTo(200, y + 38, 264, y + 28);
+    ctx.quadraticCurveTo(336, y + 36, w + 16, y + 26);
+    ctx.lineTo(w + 16, y + 68);
+    ctx.lineTo(-16, y + 68);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   /** footGap = distance from the player's feet when above this platform, kick = 0..1 after a launch. */
   function platform(p: Platform, y: number, footGap: number, kick: number): void {
+    if (p.kind === 'rest') {
+      cloud(y);
+      return;
+    }
     const c = PLATFORMS[p.kind];
     const h = TUNING.platformH;
     const l = p.x - p.w / 2;

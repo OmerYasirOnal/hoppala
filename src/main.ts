@@ -2,7 +2,7 @@ import { version } from '../package.json';
 import './styles.css';
 import { createLoop } from './core/loop';
 import { mulberry32, type Rng } from './core/rng';
-import { createWorld, step, revive, steerScale, metersOf } from './game/sim';
+import { createWorld, step, revive, resolveRest, steerScale, metersOf } from './game/sim';
 import { TUNING, type World } from './game/types';
 import { attachDrag } from './input/drag';
 import { createRenderer, type RecordLine } from './render/renderer';
@@ -10,7 +10,9 @@ import { bandColor, css } from './render/look';
 import { createSfx } from './audio/sfx';
 import { createMusic } from './audio/music';
 import { createUI, t } from './ui/screens';
-import { loadSave, saveBest, saveMuted, saveDailyBest, saveTodayBest, saveSensitivity, saveMaxZone } from './storage';
+import { loadSave, saveBest, saveMuted, saveDailyBest, saveTodayBest, saveSensitivity, saveMaxZone, setSaveKey } from './storage';
+import type { MolaRuntime } from './mola/runtime';
+import type { MolaSet } from './mola/types';
 import { dayNumber, dateKey, runIdentity, type RunIdentity } from './core/daily';
 import { bridge, setHapticsEnabled, type GameMode } from './platform/bridge';
 import { drain } from './online/queue';
@@ -28,6 +30,21 @@ import { shouldOfferRevive } from './ui/revive-policy';
 import { nextGoal } from './ui/next-goal';
 import { shouldRequestReview, isHappyMoment, recordLaunch, recordGame, markRequested } from './ui/review-policy';
 import { loadReview, saveReview } from './storage';
+
+const molaMode = new URLSearchParams(location.search).has('mola');
+if (molaMode) setSaveKey('hoppala:mola:v1');
+
+const MOLA_SET_KEY = 'hoppala:mola:set:v1';
+function readMolaSet(): MolaSet {
+  try {
+    const raw = localStorage.getItem(MOLA_SET_KEY);
+    if (raw === 'en' || raw === 'flags' || raw === 'kana') return raw;
+  } catch { /* private mode */ }
+  return 'en';
+}
+let molaSet: MolaSet = molaMode ? readMolaSet() : 'en';
+let molaRuntime: MolaRuntime | null = null;
+let molaRuntimePromise: Promise<MolaRuntime> | null = null;
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const app = document.getElementById('app') as HTMLElement;
@@ -65,7 +82,7 @@ let maxZone = Math.max(save.maxZone ?? 0, zoneIndexAt(best));
 let sensitivity = save.sensitivity ?? 1;
 let landed = false; // first landing of the current run; softens free-run steering until then
 const drag = attachDrag(app, TUNING.viewWidth, canvas, () =>
-  paused ? 0 : sensitivity * steerScale(mode === 'free', landed)); // a finger moving during pause must not fling the ball on resume
+  paused || world.resting ? 0 : sensitivity * steerScale(mode === 'free', landed)); // a finger moving during pause or rest must not fling the ball on resume
 let runZone = 0; // highest zone index shown as a banner this run
 let runNewZone = false; // this run reached a zone never reached before (store-review happy moment)
 let lastAdAt: number | undefined; // when the last rewarded ad closed (no review request right after an ad)
@@ -130,9 +147,23 @@ function bankScore(): void {
   }
 }
 
+function ensureMolaRuntime(): Promise<MolaRuntime> {
+  if (!molaRuntimePromise) {
+    molaRuntimePromise = import('./mola/runtime').then((m) => {
+      molaRuntime = m.createMolaRuntime(uiRoot);
+      molaRuntime.preload(molaSet, uiLang);
+      return molaRuntime;
+    });
+  }
+  return molaRuntimePromise;
+}
+
+if (molaMode) void ensureMolaRuntime();
+
 /** The run is over, by death or by leaving it: save the score and send it to the leaderboards. */
 function settleRun(): void {
   bankScore();
+  if (molaMode) return;
   bridge.submitScore(banked, mode, runId?.day);
   online.submit(boardForRun(mode, runId?.key), banked);
   if (mode === 'free' && banked > runBestBaseline) online.pushBest(banked);
@@ -215,7 +246,15 @@ const ui = createUI(uiRoot, {
     }
     const seed = m === 'daily' ? runId!.seed : Date.now() >>> 0;
     rng = mulberry32(seed);
-    world = createWorld(rng, renderer.viewHeight(), m === 'free');
+    world = createWorld(rng, renderer.viewHeight(), m === 'free', molaMode && m === 'free');
+    if (molaMode) {
+      if (molaRuntime) {
+        molaRuntime.startRun();
+        molaRuntime.preload(molaSet, uiLang);
+      } else {
+        void ensureMolaRuntime().then((rt) => { rt.startRun(); rt.preload(molaSet, uiLang); });
+      }
+    }
     renderer.setRecordLines(recordLines());
     overGen++;
     drag.reset(TUNING.viewWidth / 2);
@@ -246,7 +285,7 @@ const ui = createUI(uiRoot, {
     return muted;
   },
   // Without Firebase the only lists are Game Center's; no trophy where neither exists.
-  hasLeaderboard: () => online.enabled() || !!bridge.showLeaderboard,
+  hasLeaderboard: () => !molaMode && (online.enabled() || !!bridge.showLeaderboard),
   onLeaderboard() {
     if (online.enabled()) void online.ensureName((s) => askNickname(uiRoot, s)).then(() => openLeaderboard());
     else void bridge.showLeaderboard?.().then((opened) => { if (!opened) ui.toast(t.signIn); });
@@ -287,10 +326,12 @@ function pauseRun(): void {
   paused = true;
   loop.stop();
   sfx.hush();
+  molaRuntime?.setPaused(true);
   bankScore();
   ui.showPause({
     onResume: () => {
       paused = false;
+      molaRuntime?.setPaused(false);
       loop.start();
       if (world.player.boostT > 0) sfx.thrust(world.player.boostT);
     },
@@ -307,6 +348,7 @@ function goToMenu(): void {
   if (playing) settleRun(); // left mid-run
   paused = false;
   playing = false;
+  molaRuntime?.hide();
   overGen++;
   loop.start(); // idempotent; guarantees the menu renders and the next run isn't soft-locked
   openMenu();
@@ -316,7 +358,14 @@ let menuDay = 0; // the day the menu's daily best was drawn for
 function openMenu(rank?: string): void {
   const now = new Date();
   menuDay = dayNumber(now);
-  ui.showMenu(best, dailyBestFor(dateKey(now)), rank);
+  ui.showMenu(best, dailyBestFor(dateKey(now)), rank, molaMode ? {
+    set: molaSet,
+    onSelect: (next) => {
+      molaSet = next;
+      try { localStorage.setItem(MOLA_SET_KEY, next); } catch { /* private mode */ }
+      molaRuntime?.preload(next, uiLang);
+    },
+  } : undefined);
 }
 ui.setMuted(muted);
 openMenu();
@@ -330,7 +379,7 @@ if (isNative) {
 }
 // Offline play on the web. Inside the app the files are already local, and Android's WebView would
 // keep serving the previous version from the worker's cache on the first launch after an update.
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+if (!molaMode && 'serviceWorker' in navigator && import.meta.env.PROD) {
   if (isNative) {
     void navigator.serviceWorker.getRegistrations().then((all) => all.forEach((r) => void r.unregister())).catch(() => {});
   } else {
@@ -357,8 +406,10 @@ async function goOnline(): Promise<void> {
     openMenu(formatRank(r, uiLang));
   }
 }
-void goOnline();
-window.addEventListener('online', () => void goOnline()); // retry auth if needed, then flush queued scores
+if (!molaMode) {
+  void goOnline();
+  window.addEventListener('online', () => void goOnline()); // retry auth if needed, then flush queued scores
+}
 
 /** Ad → revive → resume the same run. Guarded against a stale game-over generation. */
 // Free CPU/battery in the background, and stay quiet under an ad: Android keeps the page visible there.
@@ -426,6 +477,37 @@ const loop = createLoop({
     for (const e of world.events) {
       if (e === 'bounce' || e === 'spring' || e === 'break') landed = true;
       bridge.onEvent(e);
+      if (e === 'rest') {
+        drag.reset(world.player.x);
+        const runGen = overGen;
+        const open = (rt: MolaRuntime): void => {
+          if (!playing || !world.resting || runGen !== overGen) return;
+          rt.openQuestion({
+            set: molaSet,
+            lang: uiLang,
+            isDragging: () => drag.isDragging(),
+            onComplete(correct) {
+              if (!playing || !world.resting || runGen !== overGen) return;
+              resolveRest(world, correct);
+              drag.reset(world.player.x);
+              const f = world.player.y + TUNING.playerR;
+              if (correct) {
+                sfx.play('rocket');
+                sfx.thrust(TUNING.restBoost);
+                renderer.burst(world.player.x, f, 'boost', world.time);
+                bridge.onEvent('rocket');
+              } else {
+                sfx.play('bounce');
+                renderer.burst(world.player.x, f, 'dust', world.time);
+                bridge.onEvent('bounce');
+              }
+            },
+          });
+        };
+        if (molaRuntime) open(molaRuntime);
+        else void ensureMolaRuntime().then(open);
+        continue;
+      }
       if (e !== 'gameover' && e !== 'stomp') sfx.play(e);
       if (e === 'boost' || e === 'rocket') sfx.thrust(world.player.boostT); // set by the event, so it is the flight's length
       if (e === 'bounce') renderer.burst(world.player.x, foot, 'dust', world.time);
@@ -463,7 +545,7 @@ const loop = createLoop({
         maxZone = zi;
         runNewZone = true;
         saveMaxZone(maxZone);
-        online.pushMaxZone(maxZone);
+        if (!molaMode) online.pushMaxZone(maxZone);
       }
     }
     if (!recordCelebrated && runBestBaseline > 0 && m > runBestBaseline) {
@@ -482,10 +564,12 @@ const loop = createLoop({
         const daily = mode === 'daily' && runId ? { day: runId.day, best: Math.max(runBestBaseline, m) } : undefined;
         const ready = eligibleForAd(mode, runBestBaseline, m) && !!bridge.isRewardedAdReady?.();
         const offer = shouldOfferRevive(mode, revivesUsed, isNative, ready);
+        const attempts = molaMode && molaRuntime ? molaRuntime.attempts() : undefined;
         ui.showGameOver(m, best, isRecord, daily, world.maxCombo,
-          offer ? () => void doRevive(gen) : null, isNative, nextGoal(m, runBestBaseline));
+          offer ? () => void doRevive(gen) : null, isNative, nextGoal(m, runBestBaseline),
+          attempts && attempts.length > 0 ? attempts : undefined);
         maybeRequestReview(gen, isHappyMoment(isRecord, runBestBaseline, runNewZone));
-        if (online.enabled() && online.name()) {
+        if (!molaMode && online.enabled() && online.name()) {
           void online.myRank(boardForRun(mode, runId?.key), m).then((r) => {
             if (gen !== overGen || playing || !r) return;
             ui.setRank(formatRank(r, uiLang));

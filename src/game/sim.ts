@@ -5,6 +5,8 @@ import { JUMP_HEIGHT, TUNING, type Enemy, type Platform, type Stage, type World 
 const SPAWN_AHEAD_FACTOR = 1.0; // keep one screen of platforms above the camera
 const CULL_MARGIN = 120;
 const CAMERA_LINE = 0.4; // player is held above 40% of the view
+const SIDE_IDS = 1_000_000; // side springs use their own id range
+const REST_CAMERA_EASE = 0.14;
 
 function wrapX(x: number): number {
   const w = TUNING.viewWidth;
@@ -62,8 +64,9 @@ export function steerScale(gentleStart: boolean, landed: boolean): number {
   return gentleStart && !landed ? TUNING.openingSteer : 1;
 }
 
-/** `gentleStart` marks a free run: an easier opening and optional side springs. Daily runs stay identical. */
-export function createWorld(rng: Rng, viewHeight: number, gentleStart = false): World {
+/** `gentleStart` marks a free run: an easier opening and optional side springs. Daily runs stay identical.
+ *  `rests` enables calm rest clouds (?mola trial); off by default so existing runs and tests stay unchanged. */
+export function createWorld(rng: Rng, viewHeight: number, gentleStart = false, rests = false): World {
   const startY = 0;
   const start: Platform = {
     id: 0, kind: 'static', x: TUNING.viewWidth / 2, y: startY + 60,
@@ -102,6 +105,12 @@ export function createWorld(rng: Rng, viewHeight: number, gentleStart = false): 
     nextSpawnY: start.y,
     lastChain: start,
     sideSprings: gentleStart,
+    rests,
+    resting: false,
+    activeRestId: null,
+    activeRestY: Infinity,
+    nextRestY: rests ? startY - TUNING.restFirstAt : -Infinity,
+    calmZones: [],
     stage: 0,
     charge: 0,
     chargeY: Infinity,
@@ -122,22 +131,72 @@ export function createWorld(rng: Rng, viewHeight: number, gentleStart = false): 
   return world;
 }
 
+function inCalmZone(world: World, y: number): boolean {
+  for (const z of world.calmZones) {
+    if (y >= z.top && y <= z.bottom) return true;
+  }
+  return false;
+}
+
+function makeRestCloud(world: World, p: Platform, belowY: number): void {
+  p.kind = 'rest';
+  p.x = TUNING.viewWidth / 2;
+  p.baseX = p.x;
+  p.w = TUNING.viewWidth;
+  p.amp = 0;
+  p.speed = 0;
+  p.phase = 0;
+  p.broken = false;
+  world.activeRestId = p.id;
+  world.activeRestY = p.y;
+  world.nextRestY = -Infinity;
+  const top = p.y - TUNING.restCalmAbove;
+  const bottom = belowY;
+  world.calmZones.push({ top, bottom });
+  world.enemies = world.enemies.filter((e) => e.y < top || e.y > bottom);
+  world.pickups = world.pickups.filter((pk) => pk.y < top || pk.y > bottom);
+  world.platforms = world.platforms.filter((pl) => pl.id < SIDE_IDS || pl.y < top || pl.y > bottom);
+}
+
+/** Place the next rest cloud at the first chain platform at or above targetY. */
+function scheduleRest(world: World, targetY: number): void {
+  let chosen: Platform | null = null;
+  for (const pl of world.platforms) {
+    if (pl.broken || pl.kind === 'phantom' || pl.kind === 'rest' || pl.id >= SIDE_IDS) continue;
+    if (pl.y <= targetY && pl.y < world.cameraY) {
+      if (chosen === null || pl.y > chosen.y) chosen = pl;
+    }
+  }
+  if (!chosen) {
+    world.nextRestY = targetY;
+    return;
+  }
+  let belowY = Infinity;
+  for (const pl of world.platforms) {
+    if (pl.broken || pl.kind === 'phantom' || pl.id >= SIDE_IDS) continue;
+    if (pl.y > chosen.y && pl.y < belowY) belowY = pl.y;
+  }
+  if (!Number.isFinite(belowY)) belowY = chosen.y + 220;
+  makeRestCloud(world, chosen, belowY);
+}
+
 function fillPlatforms(world: World, rng: Rng): void {
   const targetY = world.cameraY - world.viewHeight * SPAWN_AHEAD_FACTOR;
   while (world.nextSpawnY > targetY) {
     const prevY = world.nextSpawnY;
     const altitude = world.startY - prevY;
     const p = nextPlatform(prevY, altitude, rng, world.idSeq++);
+    if (world.rests && p.y <= world.nextRestY) makeRestCloud(world, p, prevY);
     world.platforms.push(p);
     world.nextSpawnY = p.y;
     const extras = spawnExtras(p, prevY, altitude, rng, world.idSeq++, world.idSeq++, world.idSeq++);
     if (extras.phantom) world.platforms.push(extras.phantom);
-    if (extras.pickup) world.pickups.push(extras.pickup);
-    if (extras.enemy) world.enemies.push(extras.enemy);
+    if (extras.pickup && (!world.rests || !inCalmZone(world, extras.pickup.y))) world.pickups.push(extras.pickup);
+    if (extras.enemy && (!world.rests || !inCalmZone(world, extras.enemy.y))) world.enemies.push(extras.enemy);
     if (world.sideSprings) {
       // reads only seeded positions and uses its own id range: the chain and its ids are unchanged
-      const side = sideSpring(world.lastChain, p, altitude, 1_000_000 + p.id);
-      if (side) world.platforms.push(side);
+      const side = sideSpring(world.lastChain, p, altitude, SIDE_IDS + p.id);
+      if (side && (!world.rests || !inCalmZone(world, side.y))) world.platforms.push(side);
     }
     world.lastChain = p;
   }
@@ -148,6 +207,17 @@ export function step(world: World, targetX: number, rng: Rng): void {
   world.stompFx = [];
   world.breakFx = [];
   if (world.over) return;
+
+  if (world.resting) {
+    const p = world.player;
+    p.prevX = p.x;
+    p.prevY = p.y;
+    world.prevCameraY = world.cameraY;
+    const targetCamY = world.activeRestY - world.viewHeight * TUNING.restCameraLine;
+    const diff = targetCamY - world.cameraY;
+    world.cameraY = Math.abs(diff) < 0.5 ? targetCamY : world.cameraY + diff * REST_CAMERA_EASE;
+    return;
+  }
 
   const dt = TUNING.dt;
   world.time += dt;
@@ -196,6 +266,12 @@ export function step(world: World, targetX: number, rng: Rng): void {
     }
     if (hit) {
       p.y = hit.y - TUNING.playerR;
+      if (world.rests && hit.kind === 'rest' && hit.id === world.activeRestId) {
+        p.vy = 0;
+        world.resting = true;
+        world.events.push('rest');
+        return;
+      }
       if (hit.kind === 'spring') {
         p.vy = TUNING.bounceVy * TUNING.springMultiplier;
         p.shield = true; // the launch outruns the view: an enemy up there is a death nobody could see coming
@@ -219,6 +295,11 @@ export function step(world: World, targetX: number, rng: Rng): void {
           p.shield = true;
           world.events.push('rocket');
         }
+      }
+      if (world.rests && world.activeRestId !== null && hit.y < world.activeRestY) {
+        world.activeRestId = null;
+        world.activeRestY = Infinity;
+        scheduleRest(world, hit.y - TUNING.restMissedGap);
       }
     }
   }
@@ -287,6 +368,7 @@ export function step(world: World, targetX: number, rng: Rng): void {
   world.platforms = world.platforms.filter((pl) => pl.y <= cullBelow && !pl.broken);
   world.pickups = world.pickups.filter((pk) => pk.y <= cullBelow && !pk.taken);
   world.enemies = world.enemies.filter((e) => !e.dead && e.y <= cullBelow);
+  if (world.calmZones.length > 0) world.calmZones = world.calmZones.filter((z) => z.top <= cullBelow);
 
   // death: fell below the view
   if (p.y - TUNING.playerR > world.cameraY + world.viewHeight) {
@@ -316,6 +398,29 @@ export function revive(world: World): void {
   world.events = []; // don't replay the 'gameover' event
   world.stompFx = [];
   world.breakFx = [];
+}
+
+/** Resume play after answering on a rest cloud. Right launches with shield; wrong gives a plain bounce. */
+export function resolveRest(world: World, correct: boolean): void {
+  if (!world.resting) return;
+  const cloudY = world.activeRestY;
+  world.resting = false;
+  world.activeRestId = null;
+  world.activeRestY = Infinity;
+  const p = world.player;
+  if (correct) {
+    p.boostT = TUNING.restBoost;
+    p.shield = true;
+    p.graceT = Math.max(p.graceT, TUNING.restGrace);
+    p.vy = TUNING.boostVy;
+    const gUp = gravityOf(world, -1);
+    const launchDist = TUNING.restBoost * Math.abs(TUNING.boostVy) + (TUNING.boostVy * TUNING.boostVy) / (2 * gUp);
+    const launchTopY = cloudY - TUNING.playerR - launchDist;
+    scheduleRest(world, launchTopY - TUNING.restGap);
+  } else {
+    p.vy = TUNING.bounceVy;
+    scheduleRest(world, cloudY - TUNING.restGap);
+  }
 }
 
 export { JUMP_HEIGHT };

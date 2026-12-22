@@ -184,11 +184,12 @@ export function createRenderer(canvas: HTMLCanvasElement): {
     const wobble = !still && since >= 0 && since < 0.45 ? Math.sin(since * 22) * (1 - since / 0.45) : 0;
     for (const p of world.platforms) {
       // sim.ts culls a broken platform in the step that breaks it; its fall is drawn from the 'break' event
-      if (p.broken || p.y - camY > viewH + 10 || p.y - camY < -40) continue;
+      const pad = p.kind === 'rest' ? 72 : 10;
+      if (p.broken || p.y - camY > viewH + pad || p.y - camY < -(p.kind === 'rest' ? 72 : 40)) continue;
       const a = phantomAlpha(p, world.time);
       if (a <= 0) continue;
       ctx.globalAlpha = a;
-      const hit = Math.abs(p.y - hitY) < 1 && Math.abs(p.x - hitX) < p.w;
+      const hit = p.kind !== 'rest' && Math.abs(p.y - hitY) < 1 && Math.abs(p.x - hitX) < p.w;
       const above = Math.abs(p.x - world.player.x) < p.w / 2 + 12 && footNow <= p.y + 1;
       actors.platform(p, p.y - camY + (hit ? wobble * 4 : 0), above ? p.y - footNow : 99, hit ? Math.max(0, wobble) : 0);
     }
@@ -260,7 +261,7 @@ export function createRenderer(canvas: HTMLCanvasElement): {
     const renderTime = world.time - (1 - alpha) * TUNING.dt;
     const { vy, boostT, graceT, shield } = world.player;
     // landing squash, timed on the interpolated clock so it starts on the frame that reaches the platform
-    const pulse = landPulseTime >= 0 ? easeOutPulse(renderTime - landPulseTime, LAND_SQUASH) : 0;
+    const pulse = !world.resting && landPulseTime >= 0 ? easeOutPulse(renderTime - landPulseTime, LAND_SQUASH) : 0;
     const { sx, sy } = ballScale(vy, pulse);
     // scale from the feet, so the squashed ball sits on the platform instead of shrinking off it
     const foot = landingFoot(py + TUNING.playerR, landFoot, pulse) - camY;

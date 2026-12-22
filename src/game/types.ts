@@ -34,12 +34,19 @@ export const TUNING = {
   sideSpringFrom: 700, // px (70 m): free runs offer optional side springs once the eased opening (openingHeight) is behind
   sideSpringChance: 0.18, // per chain gap
   sideSpringW: 46, // narrower than any chain platform: the long precise drag is the price of a 3x jump
+  restFirstAt: 800, // px (80 m): first chain platform above this altitude becomes the first rest cloud
+  restGap: 2000, // px above the resume point to the next rest cloud
+  restMissedGap: 600, // px above a landing that skipped an unused cloud
+  restCalmAbove: 300, // px above a rest cloud kept clear of enemies, pickups and side springs
+  restBoost: 0.6, // s of rocket boost after a right answer
+  restGrace: 1.55, // s after a right answer where enemy contact cannot end the run (covers the 1.5 s no-steer window)
+  restCameraLine: 0.56, // fraction of viewHeight where the rest cloud sits while resting
 } as const;
 
 /** Peak height of a normal bounce: v² / 2g ≈ 250.6 px. */
 export const JUMP_HEIGHT = (TUNING.bounceVy * TUNING.bounceVy) / (2 * TUNING.gravity);
 
-export type PlatformKind = 'static' | 'moving' | 'crumbling' | 'spring' | 'phantom';
+export type PlatformKind = 'static' | 'moving' | 'crumbling' | 'spring' | 'phantom' | 'rest';
 
 export interface Platform {
   id: number;
@@ -96,7 +103,7 @@ export interface BreakFx {
   w: number;
 }
 
-export type SimEvent = 'bounce' | 'spring' | 'break' | 'boost' | 'transform' | 'rocket' | 'stomp' | 'gameover';
+export type SimEvent = 'bounce' | 'spring' | 'break' | 'boost' | 'transform' | 'rocket' | 'stomp' | 'rest' | 'gameover';
 
 /** 0 plain, 1 wings, 2 wings and rocket, 3 rocket in low gravity. Only ever rises within a run. */
 export type Stage = 0 | 1 | 2 | 3;
@@ -123,6 +130,12 @@ export interface World {
   nextSpawnY: number; // y of the highest platform placed so far
   lastChain: Platform; // highest main-chain platform placed so far
   sideSprings: boolean; // free runs only: optional narrow springs opposite the chain's path
+  rests: boolean; // rest-cloud trial (?mola), off by default
+  resting: boolean; // true while perched on an unused rest cloud awaiting an answer
+  activeRestId: number | null; // id of the one currently unused rest cloud in the world, if any
+  activeRestY: number; // y of that unused cloud (kept even if culled far below)
+  nextRestY: number; // next chain platform with y <= nextRestY becomes a rest cloud (-Infinity while one is active)
+  calmZones: { top: number; bottom: number }[]; // [cloudY - 300, belowY] intervals kept free of enemies, pickups and side springs
   stage: Stage;
   charge: number; // platforms counted toward the next rocket launch
   chargeY: number; // height of the last counted platform; only higher ones count
