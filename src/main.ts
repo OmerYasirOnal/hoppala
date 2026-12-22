@@ -31,7 +31,8 @@ import { nextGoal } from './ui/next-goal';
 import { shouldRequestReview, isHappyMoment, recordLaunch, recordGame, markRequested } from './ui/review-policy';
 import { loadReview, saveReview } from './storage';
 
-const molaMode = new URLSearchParams(location.search).has('mola');
+// the TestFlight trial build has no address bar, so it is built with VITE_MOLA=1
+const molaMode = import.meta.env.VITE_MOLA === '1' || new URLSearchParams(location.search).has('mola');
 if (molaMode) setSaveKey('hoppala:mola:v1');
 
 const MOLA_SET_KEY = 'hoppala:mola:set:v1';
