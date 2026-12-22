@@ -90,6 +90,11 @@
   emulator (Debug, sample ads, Firebase off, review plugin left out of the Android test copy).
   Look at on a device: the iOS launch picture (the simulator shows launch screens black, old one
   included; the storyboard itself draws correctly) and frame rate on a mid-range Android phone.
+- 2026-12-23 TestFlight, on owner request: 1.11.0 (9) from `43368c5` on this branch (sticker look, everything above).
+  225 tests, TypeScript, 30.0 KB gzip core, iOS payload identical to `dist`. Ads and Firebase off, like build 7.
+  1.11.0 (8) is a separate trial from `fayda/mola` (local repo hoppala-fayda, `26c3496`, built with VITE_MOLA=1):
+  a rest cloud with one question; its save is kept apart. Both are marked internal testing only, so neither
+  can be sent to review: the store needs build 10 or higher. Not tried on a real phone yet.
 - JS Eval error at iOS launch: benign. Since the scene lifecycle (`ad85889`), Capacitor
   fires `resume` on cold launch before the page loads. Nothing listens to it. No fix.
 - Next step after approval: push for a draft PR and CI. Obtain separate authorization
