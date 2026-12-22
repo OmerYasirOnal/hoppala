@@ -109,7 +109,7 @@ export function createWorld(rng: Rng, viewHeight: number, gentleStart = false, r
     resting: false,
     activeRestId: null,
     activeRestY: Infinity,
-    nextRestY: rests ? startY - TUNING.restFirstAt : -Infinity,
+    nextRestAt: rests ? TUNING.restFirstAt : Infinity,
     calmZones: [],
     stage: 0,
     charge: 0,
@@ -149,7 +149,7 @@ function makeRestCloud(world: World, p: Platform, belowY: number): void {
   p.broken = false;
   world.activeRestId = p.id;
   world.activeRestY = p.y;
-  world.nextRestY = -Infinity;
+  world.nextRestAt = Infinity;
   const top = p.y - TUNING.restCalmAbove;
   const bottom = belowY;
   world.calmZones.push({ top, bottom });
@@ -158,39 +158,27 @@ function makeRestCloud(world: World, p: Platform, belowY: number): void {
   world.platforms = world.platforms.filter((pl) => pl.id < SIDE_IDS || pl.y < top || pl.y > bottom);
 }
 
-/** Place the next rest cloud at the first chain platform at or above targetY. */
-function scheduleRest(world: World, targetY: number): void {
-  let chosen: Platform | null = null;
-  for (const pl of world.platforms) {
-    if (pl.broken || pl.kind === 'phantom' || pl.kind === 'rest' || pl.id >= SIDE_IDS) continue;
-    if (pl.y <= targetY && pl.y < world.cameraY) {
-      if (chosen === null || pl.y > chosen.y) chosen = pl;
-    }
-  }
-  if (!chosen) {
-    world.nextRestY = targetY;
-    return;
-  }
-  let belowY = Infinity;
-  for (const pl of world.platforms) {
-    if (pl.broken || pl.kind === 'phantom' || pl.id >= SIDE_IDS) continue;
-    if (pl.y > chosen.y && pl.y < belowY) belowY = pl.y;
-  }
-  if (!Number.isFinite(belowY)) belowY = chosen.y + 220;
-  makeRestCloud(world, chosen, belowY);
-}
-
 function fillPlatforms(world: World, rng: Rng): void {
   const targetY = world.cameraY - world.viewHeight * SPAWN_AHEAD_FACTOR;
   while (world.nextSpawnY > targetY) {
     const prevY = world.nextSpawnY;
     const altitude = world.startY - prevY;
     const p = nextPlatform(prevY, altitude, rng, world.idSeq++);
-    if (world.rests && p.y <= world.nextRestY) makeRestCloud(world, p, prevY);
+    if (world.lastChain.kind === 'rest') {
+      // out of reach from below the cloud, so nobody jumps over it; wide and still, so leaving it is easy
+      p.kind = 'static';
+      p.amp = 0;
+      p.y = prevY - TUNING.restGapAbove;
+      p.w = TUNING.openingWidth;
+      p.x = p.baseX = Math.min(Math.max(p.x, p.w / 2), TUNING.viewWidth - p.w / 2);
+    } else if (world.time >= world.nextRestAt) {
+      p.y = prevY - TUNING.restGapBelow;
+      makeRestCloud(world, p, prevY);
+    }
     world.platforms.push(p);
     world.nextSpawnY = p.y;
     const extras = spawnExtras(p, prevY, altitude, rng, world.idSeq++, world.idSeq++, world.idSeq++);
-    if (extras.phantom) world.platforms.push(extras.phantom);
+    if (extras.phantom && (!world.rests || !inCalmZone(world, extras.phantom.y))) world.platforms.push(extras.phantom);
     if (extras.pickup && (!world.rests || !inCalmZone(world, extras.pickup.y))) world.pickups.push(extras.pickup);
     if (extras.enemy && (!world.rests || !inCalmZone(world, extras.enemy.y))) world.enemies.push(extras.enemy);
     if (world.sideSprings) {
@@ -299,7 +287,7 @@ export function step(world: World, targetX: number, rng: Rng): void {
       if (world.rests && world.activeRestId !== null && hit.y < world.activeRestY) {
         world.activeRestId = null;
         world.activeRestY = Infinity;
-        scheduleRest(world, hit.y - TUNING.restMissedGap);
+        world.nextRestAt = world.time; // flown past: the next platform to appear
       }
     }
   }
@@ -403,23 +391,18 @@ export function revive(world: World): void {
 /** Resume play after answering on a rest cloud. Right launches with shield; wrong gives a plain bounce. */
 export function resolveRest(world: World, correct: boolean): void {
   if (!world.resting) return;
-  const cloudY = world.activeRestY;
   world.resting = false;
   world.activeRestId = null;
   world.activeRestY = Infinity;
+  world.nextRestAt = world.time + TUNING.restEvery;
   const p = world.player;
   if (correct) {
     p.boostT = TUNING.restBoost;
     p.shield = true;
     p.graceT = Math.max(p.graceT, TUNING.restGrace);
     p.vy = TUNING.boostVy;
-    const gUp = gravityOf(world, -1);
-    const launchDist = TUNING.restBoost * Math.abs(TUNING.boostVy) + (TUNING.boostVy * TUNING.boostVy) / (2 * gUp);
-    const launchTopY = cloudY - TUNING.playerR - launchDist;
-    scheduleRest(world, launchTopY - TUNING.restGap);
   } else {
     p.vy = TUNING.bounceVy;
-    scheduleRest(world, cloudY - TUNING.restGap);
   }
 }
 

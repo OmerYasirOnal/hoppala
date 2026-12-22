@@ -291,9 +291,10 @@ body:has(.modal-overlay) .mola-layer, .mola-layer.mola-paused { visibility: hidd
 }
 #ui .mola-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
 #ui .mola-btn:disabled { cursor: default; }
+#ui .mola-layer.answered .mola-btn { pointer-events: none; }
 #ui .mola-btn.correct { background: var(--go); }
 #ui .mola-btn.reveal { background: var(--sun); }
-#ui .mola-btn.dimmed { opacity: 0.55; }
+#ui .mola-btn.dimmed { background: #e6e3dc; color: var(--soft); box-shadow: none; }
 .mola-tick { font-size: 24px; font-weight: 900; flex: none; }
 #ui .mola-continue {
   width: 100%; min-height: 54px; padding: 12px 20px; border-radius: 999px;

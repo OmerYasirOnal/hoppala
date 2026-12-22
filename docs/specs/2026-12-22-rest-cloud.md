@@ -15,16 +15,19 @@ to the platform, and keep best scores under a separate storage key.
 ## The course
 
 1. World flag `rests`, off by default. With it off, `createWorld`, `step` and every existing test behave identically.
-2. **First cloud** at the first chain platform above 800 px (80 m). The next one 2000 px above the point where play resumes:
-   after a wrong answer above the cloud, after a right answer above the top of the launch (0.6 s at 1400 px/s plus the coast).
+2. **Paced by time, not height.** The first cloud is the first platform to appear after 2 s of play, the next one the first
+   to appear 15 s after an answer. Platforms appear one screen above, so a few more seconds pass until the landing. The first
+   version used metres (80, then 200): a quick player was stopped after 3 s and then every 9 s. Measured with simulated
+   players, quick and slow: first landing after 7 to 11 s, then every 21 to 24 s.
 3. **The cloud** replaces that chain platform at the same y: static, 400 wide (the whole view, so it cannot be missed),
+   150 px above the platform below and 200 px below a wide, still platform, so no plain jump passes it,
    drawn as the big white cloud with the thick outline of the sticker look, clearly different from every platform.
 4. **Calm around it:** no enemy, pickup or side spring between the platform below it and 300 px above it.
 5. **Landing on it** (falling, no boost) starts the rest: `vy = 0`, event `rest`. It does not count toward the rocket charge.
 6. **While resting** time, enemies, platforms and the combo clock stand still. Only the camera eases so that the cloud sits
    at 56% of the view (it may move down here, and only here).
-7. **Missed:** if the player lands above an unused cloud (spring, jetpack), that cloud is spent and the next one comes
-   600 px above the landing.
+7. **Missed:** if the player lands above an unused cloud (spring, jetpack), that cloud is spent and the next
+   platform to appear is a cloud again.
 8. After the answer the cloud stays as a plain safe floor: landing on it again is a normal bounce.
 
 ## The question
@@ -58,7 +61,10 @@ Menu, only in `?mola`: one row "Molada ne sorulsun?" with three choices, remembe
 
 Pure module, seeded, with its own random source (never the world's):
 
-- An item answered wrong comes back after two other questions. Right: after 4, then 8, then 16 other questions.
+- An item answered wrong comes back after two other questions. Right: after 4, 8, 16 and so on, doubling without a
+  cap (with a cap at 16 the reviews crowded out new items: 17 of 48 words in 90 questions).
+- Right at first sight means probably known: it skips the shortest gap and the next new item is five steps harder. The items
+  passed over come at the end.
 - Due items first, otherwise the next new one in order. Never the same item twice in a row.
 - Kept in storage per set, survives a corrupt or missing save.
 

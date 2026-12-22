@@ -181,7 +181,14 @@ describe('mola UI interactions', () => {
     vi.advanceTimersByTime(10_000);
     expect(onComplete).not.toHaveBeenCalled();
 
+    // The second tap of a double tap lands on Devam, which just appeared there: it must not skip the answer.
+    now += 120;
     cont.dispatch('pointerdown', { pointerId: 4 });
+    cont.dispatch('click', { detail: 1 });
+    expect(onComplete).not.toHaveBeenCalled();
+
+    now += TAP_GUARD_MS;
+    cont.dispatch('pointerdown', { pointerId: 5 });
     cont.dispatch('click', { detail: 1 });
     expect(onComplete).toHaveBeenCalledWith(false);
     expect(ui.isOpen()).toBe(false);

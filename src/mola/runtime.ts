@@ -51,7 +51,8 @@ export function createMolaRuntime(root: HTMLElement): MolaRuntime {
     openQuestion(opts) {
       const gen = ++openGen;
       void fetchItems(opts.set, opts.lang).then((items) => {
-        if (gen !== openGen || items.length === 0) return;
+        if (gen !== openGen) return;
+        if (items.length === 0) throw new Error('empty set');
         const progress = loadSetProgress(opts.set);
         const question = nextQuestion(items, progress, rng);
         ui.show({
@@ -69,6 +70,9 @@ export function createMolaRuntime(root: HTMLElement): MolaRuntime {
           },
         });
         if (paused) ui.setPaused(true);
+      }).catch(() => {
+        cache.delete(`${opts.set}:${opts.lang}`);
+        if (gen === openGen) opts.onComplete(false); // no question to show: never leave the player stuck on the cloud
       });
     },
     setPaused(next) {

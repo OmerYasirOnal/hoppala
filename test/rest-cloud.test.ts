@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { mulberry32 } from '../src/core/rng';
-import { createWorld, gravityOf, resolveRest, step } from '../src/game/sim';
-import { TUNING, type Platform, type Stage, type World } from '../src/game/types';
+import { createWorld, resolveRest, step } from '../src/game/sim';
+import { JUMP_HEIGHT, TUNING, type Platform, type Stage, type World } from '../src/game/types';
 import { loadSave, saveBest, setSaveKey } from '../src/storage';
 
 const VIEW_H = 700;
@@ -74,7 +74,7 @@ describe('rest cloud course rules', () => {
     }
   });
 
-  it('rule 2 & 3: first cloud replaces the first chain platform above 800 px as a static 400-wide cloud', () => {
+  it('rule 2 & 3: the first platform to appear after 2 s of play is a static 400-wide cloud', () => {
     for (let seed = 1; seed <= 25; seed++) {
       const rng = mulberry32(seed);
       const w = createWorld(rng, VIEW_H, true, true);
@@ -83,42 +83,42 @@ describe('rest cloud course rules', () => {
       expect(cloud.w).toBe(TUNING.viewWidth);
       expect(cloud.x).toBe(TUNING.viewWidth / 2);
       expect(cloud.amp).toBe(0);
-      expect(-cloud.y).toBeGreaterThanOrEqual(TUNING.restFirstAt);
-      // Every chain platform below the cloud is still under 800 px altitude.
-      const below = w.platforms.filter((p) => p.id < SIDE_IDS && p.kind !== 'phantom' && p.y > cloud.y);
-      expect(below.length).toBeGreaterThan(0);
-      const highestBelow = below.reduce((a, b) => (a.y < b.y ? a : b));
-      expect(-highestBelow.y).toBeLessThan(TUNING.restFirstAt);
+      expect(w.time).toBeGreaterThanOrEqual(TUNING.restFirstAt);
+      expect(w.time).toBeLessThan(TUNING.restFirstAt + 0.5);
+      expect(cloud.y).toBeLessThan(w.cameraY); // it appears off screen, never pops into view
     }
   });
 
-  it('rule 2: next cloud sits 2000 px above the cloud after wrong, and 2000 px above launch top after right', () => {
-    // Wrong answer -> 2000 px above cloud.y
-    {
+  it('rule 2: the next cloud appears 15 s of play after an answer, right or wrong, however high the climb', () => {
+    for (const correct of [true, false]) {
       const rng = mulberry32(101);
       const w = createWorld(rng, VIEW_H, true, true);
-      const first = climbToCloud(w, rng);
-      landOn(w, first, rng);
+      landOn(w, climbToCloud(w, rng), rng);
       expect(w.resting).toBe(true);
-      resolveRest(w, false);
-      const second = climbToCloud(w, rng);
-      expect(first.y - second.y).toBeGreaterThanOrEqual(TUNING.restGap);
-      expect(first.y - second.y).toBeLessThan(TUNING.restGap + 240);
+      const answered = w.time;
+      resolveRest(w, correct);
+      climbToCloud(w, rng);
+      expect(w.time - answered).toBeGreaterThanOrEqual(TUNING.restEvery);
+      expect(w.time - answered).toBeLessThan(TUNING.restEvery + 0.5);
     }
-    // Right answer -> 2000 px above the top of the 0.6s launch + coast
-    {
-      const rng = mulberry32(102);
+  });
+
+  it('rule 3: no jump from below, not even in low gravity, reaches past the cloud', () => {
+    const highest = (TUNING.bounceVy * TUNING.bounceVy) / (2 * TUNING.gravity * TUNING.lowGravity);
+    for (let seed = 1; seed <= 40; seed++) {
+      const rng = mulberry32(seed);
       const w = createWorld(rng, VIEW_H, true, true);
-      const first = climbToCloud(w, rng);
-      landOn(w, first, rng);
-      const gUp = gravityOf(w, -1);
-      const expectedLaunchDist =
-        TUNING.restBoost * Math.abs(TUNING.boostVy) + (TUNING.boostVy * TUNING.boostVy) / (2 * gUp);
-      const expectedThreshold = first.y - TUNING.playerR - expectedLaunchDist - TUNING.restGap;
-      resolveRest(w, true);
-      const second = climbToCloud(w, rng);
-      expect(second.y).toBeLessThanOrEqual(expectedThreshold);
-      expect(expectedThreshold - second.y).toBeLessThan(240);
+      w.maxAltitude = 8000; // where phantoms appear
+      const cloud = climbToCloud(w, rng);
+      for (let i = 0; i < 20; i++) {
+        w.player.boostT = TUNING.boostDuration;
+        step(w, 200, rng);
+      }
+      const y = w.platforms.filter((p) => p.id < SIDE_IDS).map((p) => p.y);
+      const below = Math.min(...y.filter((v) => v > cloud.y));
+      const above = Math.max(...y.filter((v) => v < cloud.y));
+      expect(below - above).toBeGreaterThan(highest);
+      expect(cloud.y - above).toBeLessThanOrEqual(TUNING.maxGapFactor * JUMP_HEIGHT);
     }
   });
 
@@ -211,7 +211,7 @@ describe('rest cloud course rules', () => {
     expect(screenRatio).toBeCloseTo(TUNING.restCameraLine, 2);
   });
 
-  it('rule 7: landing above an unused cloud spends it and schedules the next 600 px above the landing', () => {
+  it('rule 7: landing above an unused cloud spends it and brings the next one at once', () => {
     const rng = mulberry32(404);
     const w = createWorld(rng, VIEW_H, true, true);
     const first = climbToCloud(w, rng);
@@ -223,6 +223,7 @@ describe('rest cloud course rules', () => {
     const above = w.platforms.find((p) => p.id < SIDE_IDS && p.kind !== 'phantom' && p.y < first.y - 100)!;
     expect(above).toBeDefined();
     landOn(w, above, rng);
+    const skippedAt = w.time;
     expect(w.resting).toBe(false);
     expect(w.activeRestId).not.toBe(first.id);
 
@@ -231,10 +232,8 @@ describe('rest cloud course rules', () => {
     expect(w.resting).toBe(false);
     expect(w.events).toContain('bounce');
 
-    // The replacement cloud comes at the first chain platform >= 600 px above `above.y`.
-    const next = climbToCloud(w, rng);
-    expect(above.y - next.y).toBeGreaterThanOrEqual(TUNING.restMissedGap);
-    expect(above.y - next.y).toBeLessThan(TUNING.restMissedGap + 240);
+    climbToCloud(w, rng);
+    expect(w.time - skippedAt).toBeLessThan(0.5);
   });
 
   it('rule 8: after answering, the cloud remains a plain safe floor with normal bounce', () => {

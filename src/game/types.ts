@@ -34,9 +34,11 @@ export const TUNING = {
   sideSpringFrom: 700, // px (70 m): free runs offer optional side springs once the eased opening (openingHeight) is behind
   sideSpringChance: 0.18, // per chain gap
   sideSpringW: 46, // narrower than any chain platform: the long precise drag is the price of a 3x jump
-  restFirstAt: 800, // px (80 m): first chain platform above this altitude becomes the first rest cloud
-  restGap: 2000, // px above the resume point to the next rest cloud
-  restMissedGap: 600, // px above a landing that skipped an unused cloud
+  // rest clouds are paced by time, not height: a fast climber covers 200 m in 9 s and would be stopped all the time
+  restFirstAt: 2, // s: the next platform to appear (one screen up) becomes the first rest cloud
+  restEvery: 15, // s of play after an answer until the next cloud appears one screen up
+  restGapBelow: 150, // px under a cloud: with restGapAbove more than the highest jump (348 px in low gravity)
+  restGapAbove: 200, // px over a cloud, the widest gap of the normal course
   restCalmAbove: 300, // px above a rest cloud kept clear of enemies, pickups and side springs
   restBoost: 0.6, // s of rocket boost after a right answer
   restGrace: 1.55, // s after a right answer where enemy contact cannot end the run (covers the 1.5 s no-steer window)
@@ -134,7 +136,7 @@ export interface World {
   resting: boolean; // true while perched on an unused rest cloud awaiting an answer
   activeRestId: number | null; // id of the one currently unused rest cloud in the world, if any
   activeRestY: number; // y of that unused cloud (kept even if culled far below)
-  nextRestY: number; // next chain platform with y <= nextRestY becomes a rest cloud (-Infinity while one is active)
+  nextRestAt: number; // from this time on the next chain platform becomes a rest cloud (Infinity while one is waiting)
   calmZones: { top: number; bottom: number }[]; // [cloudY - 300, belowY] intervals kept free of enemies, pickups and side springs
   stage: Stage;
   charge: number; // platforms counted toward the next rocket launch

@@ -167,6 +167,7 @@ export function createMolaUI(root: HTMLElement): MolaUI {
     contBtn.className = 'mola-continue hidden';
     contBtn.textContent = copy.continue;
     let contArmedPointer: number | null = null;
+    let contShownAt = 0; // it appears under the thumb that just answered: a double tap must not skip the answer
     const finishWrong = (): void => {
       if (!waitingContinue) return;
       waitingContinue = false;
@@ -174,7 +175,7 @@ export function createMolaUI(root: HTMLElement): MolaUI {
       opts.onComplete(false);
     };
     contBtn.addEventListener('pointerdown', (e) => {
-      if (paused) return;
+      if (paused || clock() - contShownAt < TAP_GUARD_MS) return;
       contArmedPointer = e.pointerId;
     });
     contBtn.addEventListener('pointercancel', () => { contArmedPointer = null; });
@@ -192,6 +193,7 @@ export function createMolaUI(root: HTMLElement): MolaUI {
       answered = true;
       const correct = index === question.correctIndex;
       for (const b of buttons) b.disabled = true;
+      el.classList.add('answered'); // the thumb may go straight back to steering where the buttons are
 
       pair.textContent = question.item.pair;
       pair.classList.remove('hidden');
@@ -217,6 +219,7 @@ export function createMolaUI(root: HTMLElement): MolaUI {
         rightBtn.append(tick);
         rightBtn.setAttribute('aria-label', `${question.choices[question.correctIndex]} (${copy.correctIs})`);
         waitingContinue = true;
+        contShownAt = clock();
         contBtn.classList.remove('hidden');
         contBtn.focus();
       }

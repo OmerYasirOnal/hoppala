@@ -488,8 +488,7 @@ const loop = createLoop({
             isDragging: () => drag.isDragging(),
             onComplete(correct) {
               if (!playing || !world.resting || runGen !== overGen) return;
-              resolveRest(world, correct);
-              drag.reset(world.player.x);
+              resolveRest(world, correct); // the drag target has not moved, and a thumb already back on the screen keeps steering
               const f = world.player.y + TUNING.playerR;
               if (correct) {
                 sfx.play('rocket');

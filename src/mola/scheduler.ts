@@ -2,7 +2,9 @@ import type { Rng } from '../core/rng';
 import type { CardState, MolaItem, MolaQuestion, SetProgress } from './types';
 
 const WRONG_GAP = 2;
-const RIGHT_GAPS: readonly number[] = [4, 8, 16];
+const RIGHT_GAP = 4; // doubles with every right answer in a row, without a cap: a capped gap lets reviews crowd out new items
+/** Right at first sight: probably known already, so the set moves on to harder items; the passed ones come at the end. */
+const KNOWN_SKIP = 5;
 
 export function emptyProgress(): SetProgress {
   return { asked: 0, nextNew: 0, lastId: null, cards: {} };
@@ -83,7 +85,7 @@ export function nextQuestion(items: readonly MolaItem[], progress: SetProgress, 
   return { item, choices, correctIndex };
 }
 
-/** Advance spacing state after an answer. Wrong returns after 2 others; right after 4, 8, then 16. */
+/** Advance spacing state after an answer. Wrong returns after 2 others; right after 4, 8, 16 and so on. */
 export function recordAnswer(
   items: readonly MolaItem[],
   progress: SetProgress,
@@ -95,14 +97,15 @@ export function recordAnswer(
   let streak = 0;
   let gap = WRONG_GAP;
   if (correct) {
-    streak = (prev?.streak ?? 0) + 1;
-    gap = RIGHT_GAPS[Math.min(streak - 1, RIGHT_GAPS.length - 1)]!;
+    streak = (prev?.streak ?? 1) + 1; // known at first sight: skips the shortest gap
+    gap = RIGHT_GAP * 2 ** (streak - 1);
   }
   const cards: Record<string, CardState> = {
     ...progress.cards,
     [itemId]: { streak, dueAt: asked + gap },
   };
-  let nextNew = Math.max(0, Math.min(progress.nextNew, items.length));
+  const known = correct && !prev ? items.findIndex((item) => item.id === itemId) + KNOWN_SKIP : 0;
+  let nextNew = Math.max(known, Math.min(progress.nextNew, items.length));
   while (nextNew < items.length && cards[items[nextNew]!.id]) nextNew++;
   return { asked, nextNew, lastId: itemId, cards };
 }

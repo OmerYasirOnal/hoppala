@@ -5,6 +5,7 @@ import { FLAG_ITEMS, flagItems } from '../src/mola/content/flags';
 import { KANA_ITEMS, kanaItems } from '../src/mola/content/kana';
 import { loadMolaItems } from '../src/mola/content';
 import { emptyProgress, nextQuestion, pickDistractor, recordAnswer } from '../src/mola/scheduler';
+import type { SetProgress } from '../src/mola/types';
 import { clearMolaMemory, loadMolaSet, loadSetProgress, parseSetProgress, saveMolaSet, saveSetProgress } from '../src/mola/storage';
 
 describe('mola content', () => {
@@ -57,7 +58,7 @@ describe('mola scheduler', () => {
     prog = recordAnswer(items, prog, q1.item.id, true);
 
     const q2 = nextQuestion(items, prog, rng);
-    expect(q2.item.id).toBe(items[2]!.id);
+    expect(q2.item.id).toBe(items[6]!.id); // q1 was right at first sight: five steps harder
     prog = recordAnswer(items, prog, q2.item.id, true);
 
     // Two other questions (q1, q2) passed: item 0 is due now!
@@ -65,45 +66,44 @@ describe('mola scheduler', () => {
     expect(q3.item.id).toBe(items[0]!.id);
   });
 
-  it('brings a right item back after 4, then 8, then 16 other questions', () => {
+  /** Other questions asked (all answered right) before `id` comes up again. */
+  function othersUntil(id: string, start: SetProgress): { others: number; prog: SetProgress } {
     const rng = mulberry32(2);
+    let prog = start;
+    for (let others = 0; others < 60; others++) {
+      const q = nextQuestion(items, prog, rng);
+      if (q.item.id === id) return { others, prog };
+      prog = recordAnswer(items, prog, q.item.id, true);
+    }
+    throw new Error('never came back');
+  }
+
+  it('brings a missed item back after 2 others, then 4, 8 and 16 as it is answered right', () => {
+    const id = items[0]!.id;
+    let prog = recordAnswer(items, emptyProgress(), id, false);
+    const gaps: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const next = othersUntil(id, prog);
+      gaps.push(next.others);
+      prog = recordAnswer(items, next.prog, id, true);
+    }
+    expect(gaps.slice(0, 3)).toEqual([2, 4, 8]);
+    expect(gaps[3]).toBeGreaterThanOrEqual(16); // may wait a little behind items that were due earlier
+    expect(gaps[3]).toBeLessThanOrEqual(24);
+  });
+
+  it('moves a player who knows the easy words to the hard ones soon, and still comes back for the rest', () => {
+    const rng = mulberry32(5);
     let prog = emptyProgress();
-    const target = items[0]!.id;
-
-    // 1st right -> returns after 4 others
-    let q = nextQuestion(items, prog, rng);
-    expect(q.item.id).toBe(target);
-    prog = recordAnswer(items, prog, target, true);
-    let others = 0;
-    while (true) {
-      q = nextQuestion(items, prog, rng);
-      if (q.item.id === target) break;
-      others++;
+    const seen: number[] = [];
+    for (let i = 0; i < 200; i++) {
+      const q = nextQuestion(items, prog, rng);
+      seen.push(items.findIndex((it) => it.id === q.item.id));
       prog = recordAnswer(items, prog, q.item.id, true);
     }
-    expect(others).toBe(4);
-
-    // 2nd right -> returns after 8 others
-    prog = recordAnswer(items, prog, target, true);
-    others = 0;
-    while (true) {
-      q = nextQuestion(items, prog, rng);
-      if (q.item.id === target) break;
-      others++;
-      prog = recordAnswer(items, prog, q.item.id, true);
-    }
-    expect(others).toBe(8);
-
-    // 3rd right -> returns after 16 others
-    prog = recordAnswer(items, prog, target, true);
-    others = 0;
-    while (true) {
-      q = nextQuestion(items, prog, rng);
-      if (q.item.id === target) break;
-      others++;
-      prog = recordAnswer(items, prog, q.item.id, true);
-    }
-    expect(others).toBe(16);
+    expect(seen.slice(0, 5)).toEqual([0, 5, 10, 15, 20]);
+    expect(seen.indexOf(45)).toBeLessThan(20);
+    expect(new Set(seen).size).toBe(items.length);
   });
 
   it('never asks the same item twice in a row, even across long runs on the smallest set', () => {
